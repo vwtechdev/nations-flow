@@ -2502,7 +2502,7 @@ def transaction_export_xlsx(request):
     # Aplicar filtros
     filtered_transactions = base_transactions
     if search:
-        transactions = transactions.filter(
+        filtered_transactions = filtered_transactions.filter(
             search_q(search, 'desc', 'category__name', 'church__name', 'church__field__name',
                      'church__shepherd__name', 'user__first_name', 'user__last_name', 'user__username')
         )
