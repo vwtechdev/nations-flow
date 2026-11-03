@@ -1,5 +1,6 @@
-from django.db import migrations
 from datetime import date
+
+from django.db import migrations
 
 
 def create_initial_shepherd_history(apps, schema_editor):
