@@ -1,8 +1,11 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import ValidationError
-from django import forms
-from .models import Church, User, Field, Shepherd, Category, Transaction, AccessLog, Notification
+
+from .models import (AccessLog, Category, Church, Field, Notification,
+                     Shepherd, Transaction, User)
+
 
 # Formulário personalizado para Transaction com validação de tamanho
 class TransactionAdminForm(forms.ModelForm):
