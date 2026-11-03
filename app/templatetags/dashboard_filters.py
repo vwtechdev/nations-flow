@@ -1,7 +1,7 @@
 from django import template
-from django.template.defaultfilters import floatformat
 
 register = template.Library()
+
 
 @register.filter
 def month_name(month_number):
@@ -20,4 +20,4 @@ def month_name(month_number):
         '11': 'Novembro',
         '12': 'Dezembro'
     }
-    return months.get(str(month_number), month_number) 
+    return months.get(str(month_number), month_number)
