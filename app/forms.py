@@ -1,14 +1,18 @@
-from django.conf import settings
+import re
+from datetime import date
+
 from django import forms
+from django.conf import settings
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
-from django.contrib.auth.forms import AuthenticationForm
 from django.utils.html import format_html
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
-from datetime import date
-import re
-from .models import Church, User, Field, Shepherd, Category, Transaction, Notification, ShepherdHistory
+
+from .models import (Category, Church, Field, Notification, Shepherd,
+                     ShepherdHistory, Transaction, User)
+
 
 class CheckboxTableWidget(forms.Widget):
     """Widget personalizado para exibir campos como uma tabela com checkboxes"""
