@@ -22,19 +22,16 @@ from openpyxl.utils import get_column_letter
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 # Importações para PDF
-from reportlab.lib.pagesizes import A4, landscape, letter
+from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
-from reportlab.platypus import (Image, PageBreak, Paragraph, SimpleDocTemplate,
-                                Spacer, Table, TableStyle)
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from .decorators import (admin_or_treasurer_required, admin_required,
-                         password_changed_required, treasurer_required)
-from .forms import (CategoryForm, ChangePasswordForm, ChurchForm,
-                    EmailAuthenticationForm, FieldForm, NotificationForm,
-                    ShepherdForm, TransactionForm, UserForm)
-from .models import (AccessLog, Category, Church, Field, Notification,
-                     Shepherd, ShepherdHistory, Transaction, User, log_action)
+from .decorators import admin_or_treasurer_required, admin_required, password_changed_required
+from .forms import (CategoryForm, ChangePasswordForm, ChurchForm, EmailAuthenticationForm,
+                    FieldForm, NotificationForm, ShepherdForm, TransactionForm, UserForm)
+from .models import (AccessLog, Category, Church, Field, Notification, Shepherd, ShepherdHistory,
+                     Transaction, User, log_action)
 from .search import search_q
 
 
@@ -42,7 +39,7 @@ from .search import search_q
 def get_transactions_for_user(user):
     """
     Retorna QuerySet de transações baseado no role do usuário.
-    
+
     - Admin: Todas as transações
     - Tesoureiro: Apenas suas próprias transações
     - Supervisor: Suas próprias transações + transações de tesoureiros e
@@ -50,33 +47,33 @@ def get_transactions_for_user(user):
     """
     if user.is_admin():
         return Transaction.objects.all()
-    
+
     elif user.is_treasurer():
         return Transaction.objects.filter(user=user)
-    
+
     elif user.is_supervisor():
         # Obter campos do supervisor
         supervisor_fields = user.fields.all()
-        
+
         if not supervisor_fields.exists():
             # Se não tem campos, retorna apenas suas próprias transações
             return Transaction.objects.filter(user=user)
-        
+
         # Obter igrejas dos campos do supervisor
         supervisor_churches = Church.objects.filter(field__in=supervisor_fields)
-        
+
         # Obter tesoureiros que compartilham pelo menos um campo com o supervisor
         treasurer_ids = User.objects.filter(
             role='treasurer',
             fields__in=supervisor_fields
         ).distinct().values_list('id', flat=True)
-        
+
         # Obter outros supervisores que compartilham pelo menos um campo
         supervisor_ids = User.objects.filter(
             role='supervisor',
             fields__in=supervisor_fields
         ).exclude(id=user.id).distinct().values_list('id', flat=True)
-        
+
         # Retornar: transações próprias + transações de tesoureiros e
         # supervisores em igrejas dos campos do supervisor
         # Nota: Q já está importado no início do arquivo
@@ -91,7 +88,7 @@ def get_transactions_for_user(user):
                 church__in=supervisor_churches
             )  # Transações de supervisores dos mesmos campos
         ).distinct()
-    
+
     else:
         return Transaction.objects.none()
 
@@ -154,6 +151,8 @@ def _can_manage_user(request_user, target, action):
     return True
 
 # Views de Autenticação
+
+
 @never_cache
 def login_view(request):
     if request.user.is_authenticated:
@@ -162,7 +161,7 @@ def login_view(request):
             return redirect('transaction_list')
         # Admin vai para o dashboard
         return redirect('index')
-    
+
     if request.method == 'POST':
         form = EmailAuthenticationForm(request, data=request.POST)
         if form.is_valid():
@@ -171,7 +170,7 @@ def login_view(request):
             user = authenticate(request, username=email, password=password)
             if user is not None:
                 login(request, user)
-                
+
                 # Registrar o login no AccessLog
                 try:
                     AccessLog.objects.create(
@@ -181,7 +180,7 @@ def login_view(request):
                     )
                 except Exception:
                     pass
-                
+
                 messages.success(request, f'Bem-vindo, {user.get_full_name()}!')
                 # Verifica se o usuário precisa trocar a senha
                 if not user.password_changed:
@@ -200,8 +199,9 @@ def login_view(request):
                 return redirect('index')
     else:
         form = EmailAuthenticationForm()
-    
+
     return render(request, 'registration/login.html', {'form': form, 'title': 'Login'})
+
 
 def logout_view(request):
     """View para fazer logout do usuário"""
@@ -215,15 +215,16 @@ def logout_view(request):
             )
         except Exception:
             pass
-    
+
     # Fazer logout do usuário
     logout(request)
-    
+
     # Adicionar mensagem de sucesso
     messages.success(request, 'Você saiu do sistema com sucesso!')
-    
+
     # Redirecionar para a página de login
     return redirect('login')
+
 
 @login_required
 def change_password(request):
@@ -233,36 +234,39 @@ def change_password(request):
         if not request.user.is_admin():
             return redirect('transaction_list')
         return redirect('index')
-    
+
     if request.method == 'POST':
         form = ChangePasswordForm(request.user, request.POST)
         if form.is_valid():
             form.save()
             # Fazer logout do usuário após trocar a senha
             logout(request)
-            messages.success(request, 'Senha alterada com sucesso! Faça login novamente com sua nova senha.')
+            messages.success(
+                request, 'Senha alterada com sucesso! Faça login novamente com sua nova senha.')
             return render(request, 'registration/redirect_to_login.html', {
                 'title': 'Redirecionando...'
             })
     else:
         form = ChangePasswordForm(request.user)
-    
+
     context = {
         'title': 'Alterar Senha',
         'form': form,
         'force_change': True,
     }
-    
+
     return render(request, 'registration/change_password.html', context)
 
 # Views Principais
+
+
 @password_changed_required
 def index(request):
     """Dashboard principal - apenas para administradores"""
     # Redirecionar tesoureiros e supervisores para a lista de transações
     if not request.user.is_admin():
         return redirect('transaction_list')
-    
+
     # Obter filtros da URL (agora usando getlist para múltiplas seleções)
     selected_start_date = request.GET.get('start_date', '')
     selected_end_date = request.GET.get('end_date', '')
@@ -274,7 +278,7 @@ def index(request):
     selected_churches = request.GET.getlist('church')
     selected_shepherds = request.GET.getlist('shepherd')
     selected_users = request.GET.getlist('user')
-    
+
     # Definir datas padrão se não fornecidas (ano atual)
     today = date.today()
     if not selected_start_date:
@@ -283,11 +287,11 @@ def index(request):
     if not selected_end_date:
         # Último dia do ano atual
         selected_end_date = date(today.year, 12, 31).strftime('%Y-%m-%d')
-    
+
     # Converter para objetos date para cálculos
     start_date = datetime.strptime(selected_start_date, '%Y-%m-%d').date()
     end_date = datetime.strptime(selected_end_date, '%Y-%m-%d').date()
-    
+
     context = {
         'title': 'Dashboard',
         'user': request.user,
@@ -302,38 +306,46 @@ def index(request):
         'categories': Category.objects.filter(is_active=True),
         'current_year': today.year
     }
-    
+
     # Adicionar campos, igrejas, pastores e usuários ao contexto baseado no tipo de usuário
     if request.user.is_admin():
         context['fields'] = Field.objects.filter(is_active=True)
         context['churches'] = Church.objects.filter(is_active=True)
         context['shepherds'] = Shepherd.objects.filter(is_active=True)
-        context['users'] = User.objects.exclude(email=settings.SYSTEM_HIDDEN_EMAIL).order_by('first_name', 'last_name')
+        context['users'] = User.objects.exclude(
+            email=settings.SYSTEM_HIDDEN_EMAIL).order_by('first_name', 'last_name')
     else:
         # Tesoureiro vê seus campos e suas igrejas
         if request.user.fields.exists():
             context['fields'] = request.user.fields.all()
             user_churches = Church.objects.filter(field__in=request.user.fields.all())
             context['churches'] = user_churches
-            context['shepherds'] = Shepherd.objects.filter(church__field__in=request.user.fields.all()).distinct()
+            context['shepherds'] = Shepherd.objects.filter(
+                church__field__in=request.user.fields.all()).distinct()
         else:
             context['fields'] = Field.objects.none()
             context['churches'] = Church.objects.none()
             context['shepherds'] = Shepherd.objects.none()
         context['users'] = User.objects.none()
-    
+
     # Dados para o modal de filtros
     context['filters_source_data'] = {
         'category': [{'id': c.id, 'text': c.name} for c in context['categories']],
-        'field': [{'id': f.id, 'text': f.name} for f in context.get('fields', Field.objects.none())],
-        'shepherd': [{'id': s.id, 'text': s.name} for s in context.get('shepherds', Shepherd.objects.none())],
-        'church': [{'id': c.id, 'text': c.name} for c in context.get('churches', Church.objects.none())],
+        'field': [
+            {'id': f.id, 'text': f.name} for f in context.get('fields', Field.objects.none())
+        ],
+        'shepherd': [
+            {'id': s.id, 'text': s.name} for s in context.get('shepherds', Shepherd.objects.none())
+        ],
+        'church': [
+            {'id': c.id, 'text': c.name} for c in context.get('churches', Church.objects.none())
+        ],
         'user': [
             {'id': u.id, 'text': (u.get_full_name() or u.username)}
             for u in context.get('users', User.objects.none())
         ],
     }
-    
+
     # Base de transações
     if request.user.is_admin():
         base_transactions = Transaction.objects.filter(
@@ -354,69 +366,78 @@ def index(request):
             church__is_active=True,
             church__field__is_active=True,
         )
-    
+
     # Aplicar filtros
     filtered_transactions = base_transactions
-    
+
     # Filtro por período de datas
     filtered_transactions = filtered_transactions.filter(date__gte=start_date, date__lte=end_date)
-    
+
     # Filtro por categoria (múltiplas seleções)
     if selected_categories:
         filtered_transactions = filtered_transactions.filter(category_id__in=selected_categories)
-    
+
     # Filtro por tipo
     if selected_type:
         filtered_transactions = filtered_transactions.filter(type=selected_type)
-    
+
     # Filtro por campo (múltiplas seleções)
     if selected_fields:
         if request.user.is_admin():
-            filtered_transactions = filtered_transactions.filter(church__field_id__in=selected_fields)
+            filtered_transactions = filtered_transactions.filter(
+                church__field_id__in=selected_fields)
         elif request.user.fields.count() > 1:
             # Validar que todos os campos selecionados pertencem ao usuário
-            valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+            valid_fields = request.user.fields.filter(
+                id__in=selected_fields).values_list('id', flat=True)
             if valid_fields:
-                filtered_transactions = filtered_transactions.filter(church__field_id__in=valid_fields)
-    
+                filtered_transactions = filtered_transactions.filter(
+                    church__field_id__in=valid_fields)
+
     # Filtro por igreja (múltiplas seleções)
     if selected_churches:
         filtered_transactions = filtered_transactions.filter(church_id__in=selected_churches)
-    
+
     # Filtro por pastor (múltiplas seleções)
     if selected_shepherds:
-        filtered_transactions = filtered_transactions.filter(church__shepherd_id__in=selected_shepherds)
-    
+        filtered_transactions = filtered_transactions.filter(
+            church__shepherd_id__in=selected_shepherds)
+
     # Filtro por usuário (múltiplas seleções, respeitando o papel do usuário)
     if selected_users:
-        filtered_transactions = filter_transactions_by_selected_users(filtered_transactions, request, selected_users)
-    
+        filtered_transactions = filter_transactions_by_selected_users(
+            filtered_transactions, request, selected_users)
+
     # Calcular totais
     total_transactions = filtered_transactions.count()
-    total_income = filtered_transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-    total_expense = filtered_transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
+    total_income = filtered_transactions.filter(
+        type='income').aggregate(total=Sum('value'))['total'] or 0
+    total_expense = filtered_transactions.filter(
+        type='expense').aggregate(total=Sum('value'))['total'] or 0
     balance = total_income - total_expense
 
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(filtered_transactions)
     balance_cash = float(balance) - balance_pix
-    
+
     # Dados para o gráfico por categoria
     categories_data = []
     categories = Category.objects.filter(is_active=True)
-    
+
     for category in categories:
         category_transactions = filtered_transactions.filter(category=category)
-        income = category_transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-        expense = category_transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
-        
+        income = category_transactions.filter(
+            type='income').aggregate(total=Sum('value'))['total'] or 0
+        expense = category_transactions.filter(
+            type='expense').aggregate(total=Sum('value'))['total'] or 0
+
         if income > 0 or expense > 0:
             categories_data.append({
                 'category': category.name,
                 'income': float(income),
                 'expense': float(expense)
             })
-    
+
     # Dados por campo - agrupar igrejas por campo
     churches_data = []
     if request.user.is_admin():
@@ -428,14 +449,16 @@ def index(request):
             all_fields = request.user.fields.all()
         else:
             all_fields = Field.objects.none()
-    
+
     for field in all_fields:
         # Buscar todas as transações das igrejas deste campo
         field_transactions = filtered_transactions.filter(church__field=field)
-        
-        income = field_transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-        expense = field_transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
-        
+
+        income = field_transactions.filter(type='income').aggregate(
+            total=Sum('value'))['total'] or 0
+        expense = field_transactions.filter(type='expense').aggregate(
+            total=Sum('value'))['total'] or 0
+
         # Mostrar apenas campos com valores maiores que zero
         if income > 0 or expense > 0:
             churches_data.append({
@@ -443,10 +466,10 @@ def index(request):
                 'income': float(income),
                 'expense': float(expense)
             })
-    
+
     # Ordenar por nome do campo
     churches_data.sort(key=lambda x: x['name'])
-    
+
     # Dados para o gráfico de Entrada e Saída por Igreja individual
     churches_individual_data = []
     if request.user.is_admin():
@@ -458,12 +481,14 @@ def index(request):
             all_churches = Church.objects.filter(field__in=request.user.fields.all())
         else:
             all_churches = Church.objects.none()
-    
+
     for church in all_churches:
         church_transactions = filtered_transactions.filter(church=church)
-        income = church_transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-        expense = church_transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
-        
+        income = church_transactions.filter(type='income').aggregate(
+            total=Sum('value'))['total'] or 0
+        expense = church_transactions.filter(
+            type='expense').aggregate(total=Sum('value'))['total'] or 0
+
         # Mostrar apenas igrejas com valores maiores que zero
         if income > 0 or expense > 0:
             churches_individual_data.append({
@@ -472,10 +497,10 @@ def index(request):
                 'income': float(income),
                 'expense': float(expense)
             })
-    
+
     # Ordenar por nome da igreja
     churches_individual_data.sort(key=lambda x: x['name'])
-    
+
     # Dados mensais para o gráfico: apenas meses entre start_date e end_date
     monthly_data = []
 
@@ -534,17 +559,23 @@ def index(request):
             if request.user.is_admin():
                 month_transactions = month_transactions.filter(church__field_id__in=selected_fields)
             elif request.user.fields.count() > 1:
-                valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+                valid_fields = request.user.fields.filter(
+                    id__in=selected_fields).values_list('id', flat=True)
                 if valid_fields:
-                    month_transactions = month_transactions.filter(church__field_id__in=valid_fields)
+                    month_transactions = month_transactions.filter(
+                        church__field_id__in=valid_fields)
         if selected_churches:
             month_transactions = month_transactions.filter(church_id__in=selected_churches)
         if selected_shepherds:
-            month_transactions = month_transactions.filter(church__shepherd_id__in=selected_shepherds)
+            month_transactions = month_transactions.filter(
+                church__shepherd_id__in=selected_shepherds)
         if selected_users:
-            month_transactions = filter_transactions_by_selected_users(month_transactions, request, selected_users)
-        month_income = month_transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-        month_expense = month_transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
+            month_transactions = filter_transactions_by_selected_users(
+                month_transactions, request, selected_users)
+        month_income = month_transactions.filter(
+            type='income').aggregate(total=Sum('value'))['total'] or 0
+        month_expense = month_transactions.filter(
+            type='expense').aggregate(total=Sum('value'))['total'] or 0
 
         month_balance = float(month_income) - float(month_expense)
         monthly_data.append({
@@ -555,10 +586,10 @@ def index(request):
             'expense': float(month_expense),
             'balance': month_balance
         })
-    
+
     # Transações recentes (últimas 10)
     recent_transactions = filtered_transactions.order_by('-date')[:10]
-    
+
     # Logs de acesso recentes (apenas para administradores)
     if request.user.is_admin():
         access_logs = AccessLog.objects.select_related('user').exclude(
@@ -566,15 +597,14 @@ def index(request):
         ).order_by('-created_at')[:20]
     else:
         access_logs = AccessLog.objects.none()
-    
 
-    
     # Montar lista de filtros ativos para exibição
     active_filters = []
     if selected_type:
         active_filters.append(('Tipo', ['Entrada' if selected_type == 'income' else 'Saída']))
     if selected_categories:
-        names = list(Category.objects.filter(id__in=selected_categories).values_list('name', flat=True))
+        names = list(Category.objects.filter(
+            id__in=selected_categories).values_list('name', flat=True))
         active_filters.append(('Categorias', names))
     if selected_fields:
         names = list(Field.objects.filter(id__in=selected_fields).values_list('name', flat=True))
@@ -583,10 +613,12 @@ def index(request):
         names = list(Church.objects.filter(id__in=selected_churches).values_list('name', flat=True))
         active_filters.append(('Igrejas', names))
     if selected_shepherds:
-        names = list(Shepherd.objects.filter(id__in=selected_shepherds).values_list('name', flat=True))
+        names = list(Shepherd.objects.filter(
+            id__in=selected_shepherds).values_list('name', flat=True))
         active_filters.append(('Pastores', names))
     if selected_users:
-        users_qs = User.objects.filter(id__in=selected_users).exclude(email=settings.SYSTEM_HIDDEN_EMAIL)
+        users_qs = User.objects.filter(id__in=selected_users).exclude(
+            email=settings.SYSTEM_HIDDEN_EMAIL)
         names = [u.get_full_name() or u.username for u in users_qs]
         active_filters.append(('Usuários', names))
     if start_date_raw or end_date_raw:
@@ -608,19 +640,30 @@ def index(request):
         'recent_transactions': recent_transactions,
         'access_logs': access_logs,
         'active_filters': active_filters,
-        'selected_category_names': [cat.name for cat in Category.objects.filter(id__in=selected_categories)] if selected_categories else [],
-        'selected_field_names': [field.name for field in Field.objects.filter(id__in=selected_fields)] if selected_fields else [],
-        'selected_church_names': [church.name for church in Church.objects.filter(id__in=selected_churches)] if selected_churches else [],
+        'selected_category_names': (
+            [cat.name for cat in Category.objects.filter(id__in=selected_categories)]
+            if selected_categories else []
+        ),
+        'selected_field_names': (
+            [field.name for field in Field.objects.filter(id__in=selected_fields)]
+            if selected_fields else []
+        ),
+        'selected_church_names': (
+            [church.name for church in Church.objects.filter(id__in=selected_churches)]
+            if selected_churches else []
+        ),
     })
 
     return render(request, 'pages/dashboard.html', context)
 
 # Views de Transações
+
+
 @password_changed_required
 @admin_or_treasurer_required
 def transaction_list(request):
     """Lista de transações"""
-    
+
     if request.user.is_admin():
         transactions = Transaction.objects.filter(
             category__is_active=True,
@@ -641,7 +684,7 @@ def transaction_list(request):
             church__is_active=True,
             church__field__is_active=True,
         )
-    
+
     # Filtros (usando getlist para múltiplas seleções)
     search = request.GET.get('search', '')
     selected_categories = request.GET.getlist('category')
@@ -655,27 +698,27 @@ def transaction_list(request):
     selected_churches = request.GET.getlist('church')
     selected_shepherds = request.GET.getlist('shepherd')
     selected_users = request.GET.getlist('user')
-    
+
     # Definir datas padrão se não fornecidas
     today = date.today()
     if not date_from:
         # Primeiro dia do mês atual
         first_day = date(today.year, today.month, 1)
         date_from = first_day.strftime('%Y-%m-%d')
-    
+
     if not date_to:
         # Último dia do mês atual
         last_day = date(today.year, today.month, monthrange(today.year, today.month)[1])
         date_to = last_day.strftime('%Y-%m-%d')
-    
+
     if search:
         transactions = transactions.filter(
             search_q(search, 'desc', 'category__name')
         )
-    
+
     if selected_categories:
         transactions = transactions.filter(category_id__in=selected_categories)
-    
+
     if transaction_type:
         transactions = transactions.filter(type=transaction_type)
 
@@ -683,13 +726,13 @@ def transaction_list(request):
         transactions = transactions.filter(is_checked=True)
     elif checked_filter == 'pending':
         transactions = transactions.filter(is_checked=False)
-    
+
     if date_from:
         transactions = transactions.filter(date__gte=date_from)
-    
+
     if date_to:
         transactions = transactions.filter(date__lte=date_to)
-    
+
     # Filtro por campo (múltiplas seleções)
     if selected_fields:
         if request.user.is_admin():
@@ -697,22 +740,23 @@ def transaction_list(request):
             transactions = transactions.filter(church__field_id__in=selected_fields)
         elif request.user.fields.count() > 1:
             # Tesoureiros com múltiplos campos podem filtrar por seus campos
-            valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+            valid_fields = request.user.fields.filter(
+                id__in=selected_fields).values_list('id', flat=True)
             if valid_fields:
                 transactions = transactions.filter(church__field_id__in=valid_fields)
-    
+
     # Filtro por igreja (múltiplas seleções)
     if selected_churches:
         transactions = transactions.filter(church_id__in=selected_churches)
-    
+
     # Filtro por pastor (múltiplas seleções)
     if selected_shepherds:
         transactions = transactions.filter(church__shepherd_id__in=selected_shepherds)
-    
+
     # Filtro por usuário (múltiplas seleções, respeitando o papel do usuário)
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
-    
+
     # Calcular totais
     total_transactions = transactions.count()
     total_income = transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
@@ -722,13 +766,14 @@ def transaction_list(request):
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(transactions)
     balance_cash = float(balance) - balance_pix
-    
+
     # Preparar dados para os filtros
     if request.user.is_admin():
         fields = Field.objects.filter(is_active=True)
         churches = Church.objects.filter(is_active=True)
         shepherds = Shepherd.objects.filter(is_active=True)
-        users = User.objects.exclude(email=settings.SYSTEM_HIDDEN_EMAIL).order_by('first_name', 'last_name')
+        users = User.objects.exclude(email=settings.SYSTEM_HIDDEN_EMAIL).order_by(
+            'first_name', 'last_name')
         print(f"DEBUG VIEW - Usuários carregados: {users.count()}")
         print(f"DEBUG VIEW - Usuário atual é admin: {request.user.is_admin()}")
         if selected_fields:
@@ -740,23 +785,29 @@ def transaction_list(request):
         if request.user.fields.exists():
             fields = request.user.fields.all()
             churches = Church.objects.filter(is_active=True, field__in=request.user.fields.all())
-            shepherds = Shepherd.objects.filter(is_active=True, church__field__in=request.user.fields.all()).distinct()
-            
+            shepherds = Shepherd.objects.filter(
+                is_active=True, church__field__in=request.user.fields.all()).distinct()
+
             # Para Supervisor, incluir usuários que ele pode ver (ele mesmo,
             # tesoureiros e supervisores dos mesmos campos)
             if request.user.is_supervisor():
                 supervisor_fields = request.user.fields.all()
                 users = User.objects.filter(
                     Q(id=request.user.id) |  # O próprio supervisor
-                    Q(role='treasurer', fields__in=supervisor_fields) |  # Tesoureiros dos mesmos campos
-                    Q(role='supervisor', fields__in=supervisor_fields)  # Supervisores dos mesmos campos
-                ).distinct().exclude(email=settings.SYSTEM_HIDDEN_EMAIL).order_by('first_name', 'last_name')
+                    # Tesoureiros dos mesmos campos
+                    Q(role='treasurer', fields__in=supervisor_fields) |
+                    # Supervisores dos mesmos campos
+                    Q(role='supervisor', fields__in=supervisor_fields)
+                ).distinct().exclude(
+                    email=settings.SYSTEM_HIDDEN_EMAIL
+                ).order_by('first_name', 'last_name')
             else:
                 users = User.objects.none()
-            
+
             # Se o usuário tem múltiplos campos, permitir filtro por campo
             if request.user.fields.count() > 1 and selected_fields:
-                valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+                valid_fields = request.user.fields.filter(
+                    id__in=selected_fields).values_list('id', flat=True)
                 if valid_fields:
                     churches = churches.filter(field_id__in=valid_fields)
             if selected_shepherds:
@@ -766,7 +817,8 @@ def transaction_list(request):
             # transações: renderizar página de erro dedicada (sem redirect,
             # que criaria um loop para não-admins já que index redireciona
             # de volta para transaction_list)
-            messages.error(request, 'Você não tem campos associados. Entre em contato com o administrador.')
+            messages.error(
+                request, 'Você não tem campos associados. Entre em contato com o administrador.')
             return render(request, 'pages/error-fields.html', {
                 'title': 'Nenhum Campo Associado',
                 'page_title': 'Transações',
@@ -782,16 +834,18 @@ def transaction_list(request):
             for u in users
         ],
     }
-    
+
     active_filters = []
     if transaction_type:
         active_filters.append(('Tipo', ['Entrada' if transaction_type == 'income' else 'Saída']))
     if checked_filter:
-        active_filters.append(('Status', ['Conferido' if checked_filter == 'checked' else 'Pendente']))
+        active_filters.append(
+            ('Status', ['Conferido' if checked_filter == 'checked' else 'Pendente']))
     if search:
         active_filters.append(('Busca', [search]))
     if selected_categories:
-        names = list(Category.objects.filter(id__in=selected_categories).values_list('name', flat=True))
+        names = list(Category.objects.filter(
+            id__in=selected_categories).values_list('name', flat=True))
         active_filters.append(('Categorias', names))
     if selected_fields:
         names = list(Field.objects.filter(id__in=selected_fields).values_list('name', flat=True))
@@ -800,10 +854,12 @@ def transaction_list(request):
         names = list(Church.objects.filter(id__in=selected_churches).values_list('name', flat=True))
         active_filters.append(('Igrejas', names))
     if selected_shepherds:
-        names = list(Shepherd.objects.filter(id__in=selected_shepherds).values_list('name', flat=True))
+        names = list(Shepherd.objects.filter(
+            id__in=selected_shepherds).values_list('name', flat=True))
         active_filters.append(('Pastores', names))
     if selected_users:
-        users_qs = User.objects.filter(id__in=selected_users).exclude(email=settings.SYSTEM_HIDDEN_EMAIL)
+        users_qs = User.objects.filter(id__in=selected_users).exclude(
+            email=settings.SYSTEM_HIDDEN_EMAIL)
         names = [u.get_full_name() or u.username for u in users_qs]
         active_filters.append(('Usuários', names))
     date_from_obj = datetime.strptime(date_from, '%Y-%m-%d').date()
@@ -842,11 +898,13 @@ def transaction_list(request):
     return render(request, 'pages/transaction_list.html', context)
 
 # API para paginação AJAX das transações
+
+
 @password_changed_required
 @admin_or_treasurer_required
 def transaction_list_api(request):
     """API para listar transações com paginação AJAX"""
-    
+
     if request.user.is_admin():
         transactions = Transaction.objects.filter(
             category__is_active=True,
@@ -869,8 +927,9 @@ def transaction_list_api(request):
             church__is_active=True,
             church__field__is_active=True,
         )
-        print(f"DEBUG API - Usuário tesoureiro: {transactions.count()} transações do próprio usuário")
-    
+        print(
+            f"DEBUG API - Usuário tesoureiro: {transactions.count()} transações do próprio usuário")
+
     # Filtros (usando getlist para múltiplas seleções)
     search = request.GET.get('search', '')
     selected_categories = request.GET.getlist('category')
@@ -885,32 +944,33 @@ def transaction_list_api(request):
     sort = request.GET.get('sort', 'newest')
     if sort not in ('newest', 'oldest'):
         sort = 'newest'
-    
+
     # Debug para filtros
     print(f"DEBUG API - search: {search}")
     print(f"DEBUG API - shepherds: {selected_shepherds}")
     print(f"DEBUG API - users: {selected_users}")
     print(f"DEBUG API - request.GET: {dict(request.GET)}")
-    
+
     # Definir datas padrão se não fornecidas
     today = date.today()
     if not date_from:
         first_day = date(today.year, today.month, 1)
         date_from = first_day.strftime('%Y-%m-%d')
-    
+
     if not date_to:
         last_day = date(today.year, today.month, monthrange(today.year, today.month)[1])
         date_to = last_day.strftime('%Y-%m-%d')
-    
+
     if search:
         transactions = transactions.filter(
             search_q(search, 'desc', 'category__name', 'church__name', 'church__field__name',
-                     'church__shepherd__name', 'user__first_name', 'user__last_name', 'user__username')
+                     'church__shepherd__name', 'user__first_name', 'user__last_name',
+                     'user__username')
         )
-    
+
     if selected_categories:
         transactions = transactions.filter(category_id__in=selected_categories)
-    
+
     if transaction_type:
         transactions = transactions.filter(type=transaction_type)
 
@@ -918,33 +978,34 @@ def transaction_list_api(request):
         transactions = transactions.filter(is_checked=True)
     elif checked_filter == 'pending':
         transactions = transactions.filter(is_checked=False)
-    
+
     if date_from:
         transactions = transactions.filter(date__gte=date_from)
-    
+
     if date_to:
         transactions = transactions.filter(date__lte=date_to)
-    
+
     if selected_fields:
         if request.user.is_admin():
             transactions = transactions.filter(church__field_id__in=selected_fields)
         elif request.user.fields.count() > 1:
-            valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+            valid_fields = request.user.fields.filter(
+                id__in=selected_fields).values_list('id', flat=True)
             if valid_fields:
                 transactions = transactions.filter(church__field_id__in=valid_fields)
-    
+
     if selected_churches:
         transactions = transactions.filter(church_id__in=selected_churches)
-    
+
     if selected_shepherds:
         print(f"DEBUG API - Aplicando filtro de pastores: {selected_shepherds}")
         print(f"DEBUG API - Transações antes do filtro: {transactions.count()}")
         transactions = transactions.filter(church__shepherd_id__in=selected_shepherds)
         print(f"DEBUG API - Após filtro de pastores: {transactions.count()} transações")
-    
+
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
-    
+
     # Calcular totais
     total_transactions = transactions.count()
     total_income = transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
@@ -954,7 +1015,7 @@ def transaction_list_api(request):
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(transactions)
     balance_cash = float(balance) - balance_pix
-    
+
     # Paginação
     page = int(request.GET.get('page', 1))
     try:
@@ -965,11 +1026,13 @@ def transaction_list_api(request):
         per_page = 20
     start = (page - 1) * per_page
     end = start + per_page
-    
+
     # Obter transações da página atual (evitar N+1)
     ordering = 'date' if sort == 'oldest' else '-date'
-    page_transactions = transactions.select_related('category', 'church', 'church__field', 'church__shepherd', 'user').order_by(ordering)[start:end]
-    
+    page_transactions = transactions.select_related(
+        'category', 'church', 'church__field', 'church__shepherd', 'user'
+    ).order_by(ordering)[start:end]
+
     # Preparar dados das transações
     transactions_data = []
     for transaction in page_transactions:
@@ -981,19 +1044,24 @@ def transaction_list_api(request):
             'category_name': transaction.category.name,
             'field_name': transaction.church.field.name,
             'church_name': transaction.church.name,
-            'shepherd_name': transaction.church.shepherd.name if transaction.church and transaction.church.shepherd else None,
+            'shepherd_name': (
+                transaction.church.shepherd.name
+                if transaction.church and transaction.church.shepherd else None
+            ),
             'desc': transaction.desc or '-',
             'value': float(transaction.value),
             'proof': transaction.proof.url if transaction.proof else None,
             'is_checked': transaction.is_checked,
-            'user_name': (transaction.user.get_full_name() or transaction.user.username) if transaction.user else None,
+            'user_name': (
+                transaction.user.get_full_name() or transaction.user.username
+            ) if transaction.user else None,
             'can_edit': request.user.is_admin(),
             'can_view': True,
         })
-    
+
     # Calcular informações de paginação
     total_pages = max(1, (total_transactions + per_page - 1) // per_page)
-    
+
     return JsonResponse({
         'transactions': transactions_data,
         'pagination': {
@@ -1016,6 +1084,7 @@ def transaction_list_api(request):
             'balance_pix': float(balance_pix),
         }
     })
+
 
 @password_changed_required
 @admin_or_treasurer_required
@@ -1048,54 +1117,66 @@ def transaction_summary_api(request):
         category_val = payload.get('category', [])
         if category_val is None:
             category_val = []
-        selected_categories = category_val if isinstance(category_val, list) else ([category_val] if category_val else [])
-        selected_categories = [str(c).strip() for c in selected_categories if str(c).strip() and str(c).strip() != 'None']
+        selected_categories = category_val if isinstance(
+            category_val, list) else ([category_val] if category_val else [])
+        selected_categories = [str(c).strip() for c in selected_categories if str(
+            c).strip() and str(c).strip() != 'None']
         selected_categories = [int(c) for c in selected_categories if c.isdigit()]
     except (ValueError, TypeError, AttributeError):
         selected_categories = []
-    
+
     selected_type = str(payload.get('type', '')).strip()
-    
+
     try:
         field_val = payload.get('field', [])
         if field_val is None:
             field_val = []
-        selected_fields = field_val if isinstance(field_val, list) else ([field_val] if field_val else [])
-        selected_fields = [str(f).strip() for f in selected_fields if str(f).strip() and str(f).strip() != 'None']
+        selected_fields = field_val if isinstance(
+            field_val, list) else ([field_val] if field_val else [])
+        selected_fields = [str(f).strip() for f in selected_fields if str(
+            f).strip() and str(f).strip() != 'None']
         selected_fields = [int(f) for f in selected_fields if f.isdigit()]
     except (ValueError, TypeError, AttributeError):
         selected_fields = []
-    
+
     try:
         church_val = payload.get('church', [])
         if church_val is None:
             church_val = []
-        selected_churches = church_val if isinstance(church_val, list) else ([church_val] if church_val else [])
-        selected_churches = [str(c).strip() for c in selected_churches if str(c).strip() and str(c).strip() != 'None']
+        selected_churches = church_val if isinstance(
+            church_val, list) else ([church_val] if church_val else [])
+        selected_churches = [str(c).strip() for c in selected_churches if str(
+            c).strip() and str(c).strip() != 'None']
         selected_churches = [int(c) for c in selected_churches if c.isdigit()]
     except (ValueError, TypeError, AttributeError):
         selected_churches = []
-    
+
     try:
         shepherd_val = payload.get('shepherd', [])
         if shepherd_val is None:
             shepherd_val = []
-        selected_shepherds = shepherd_val if isinstance(shepherd_val, list) else ([shepherd_val] if shepherd_val else [])
-        selected_shepherds = [str(s).strip() for s in selected_shepherds if str(s).strip() and str(s).strip() != 'None']
+        selected_shepherds = shepherd_val if isinstance(
+            shepherd_val, list) else ([shepherd_val] if shepherd_val else [])
+        selected_shepherds = [str(s).strip() for s in selected_shepherds if str(
+            s).strip() and str(s).strip() != 'None']
         selected_shepherds = [int(s) for s in selected_shepherds if s.isdigit()]
     except (ValueError, TypeError, AttributeError):
         selected_shepherds = []
-    
+
     try:
         user_val = payload.get('user', [])
         if user_val is None:
             user_val = []
-        selected_users = user_val if isinstance(user_val, list) else ([user_val] if user_val else [])
-        selected_users = [str(u).strip() for u in selected_users if str(u).strip() and str(u).strip() != 'None']
+        selected_users = user_val if isinstance(
+            user_val, list) else ([user_val] if user_val else [])
+        selected_users = [
+            str(u).strip() for u in selected_users
+            if str(u).strip() and str(u).strip() != 'None'
+        ]
         selected_users = [int(u) for u in selected_users if u.isdigit()]
     except (ValueError, TypeError, AttributeError):
         selected_users = []
-    
+
     date_from = str(payload.get('date_from', '')).strip()
     date_to = str(payload.get('date_to', '')).strip()
     monthly_use_current_year = bool(payload.get('monthly_use_current_year', False))
@@ -1109,7 +1190,7 @@ def transaction_summary_api(request):
         date_to = date(today.year, today.month, last_day).strftime('%Y-%m-%d')
 
     filtered = base_transactions
-    
+
     try:
         if date_from:
             filtered = filtered.filter(date__gte=date_from)
@@ -1123,7 +1204,8 @@ def transaction_summary_api(request):
             if request.user.is_admin():
                 filtered = filtered.filter(church__field_id__in=selected_fields)
             elif request.user.fields.count() > 1:
-                valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+                valid_fields = request.user.fields.filter(
+                    id__in=selected_fields).values_list('id', flat=True)
                 if valid_fields:
                     filtered = filtered.filter(church__field_id__in=valid_fields)
         if selected_churches:
@@ -1167,7 +1249,10 @@ def transaction_summary_api(request):
     if request.user.is_admin():
         fields_qs = Field.objects.all()
     else:
-        fields_qs = request.user.fields.all() if request.user.fields.exists() else Field.objects.none()
+        fields_qs = (
+            request.user.fields.all() if request.user.fields.exists()
+            else Field.objects.none()
+        )
     churches_data = []
     for field in fields_qs:
         field_qs = filtered.filter(church__field=field)
@@ -1185,7 +1270,8 @@ def transaction_summary_api(request):
     if request.user.is_admin():
         period_fields_qs = Field.objects.filter(is_active=True)
     else:
-        period_fields_qs = request.user.fields.filter(is_active=True) if request.user.fields.exists() else Field.objects.none()
+        period_fields_qs = request.user.fields.filter(
+            is_active=True) if request.user.fields.exists() else Field.objects.none()
     fields_data = []
     period_qs = base_transactions.filter(date__gte=date_from, date__lte=date_to)
     for field in period_fields_qs:
@@ -1204,7 +1290,8 @@ def transaction_summary_api(request):
     if request.user.is_admin():
         churches_qs = Church.objects.all()
     else:
-        churches_qs = Church.objects.filter(field__in=request.user.fields.all()) if request.user.fields.exists() else Church.objects.none()
+        churches_qs = Church.objects.filter(field__in=request.user.fields.all(
+        )) if request.user.fields.exists() else Church.objects.none()
     churches_individual_data = []
     for church in churches_qs:
         ch_qs = filtered.filter(church=church)
@@ -1238,7 +1325,8 @@ def transaction_summary_api(request):
             cursor_date = next_first
         return months
 
-    month_names = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
+    month_names = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
     monthly_data = []
     # Determinar intervalo da série mensal
     if monthly_use_current_year:
@@ -1259,7 +1347,8 @@ def transaction_summary_api(request):
             if request.user.is_admin():
                 month_qs = month_qs.filter(church__field_id__in=selected_fields)
             else:
-                valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+                valid_fields = request.user.fields.filter(
+                    id__in=selected_fields).values_list('id', flat=True)
                 if valid_fields:
                     month_qs = month_qs.filter(church__field_id__in=valid_fields)
         if selected_churches:
@@ -1305,6 +1394,7 @@ def transaction_summary_api(request):
         }
     })
 
+
 @password_changed_required
 @admin_or_treasurer_required
 def transaction_create(request):
@@ -1315,19 +1405,29 @@ def transaction_create(request):
             transaction = form.save(commit=False)
             transaction.user = request.user
             transaction.save()
-            log_action(request.user, 'create', transaction, f'Criou transação ID: {transaction.id}, {transaction.get_type_display()}, {transaction.get_formatted_value()}, {transaction.category.name}', request)
+            log_action(request.user, 'create', transaction,
+                       f'Criou transação ID: {transaction.id}, '
+                       f'{transaction.get_type_display()}, '
+                       f'{transaction.get_formatted_value()}, '
+                       f'{transaction.category.name}', request)
 
             # Verificar se deve criar um lembrete (apenas para administradores)
             if request.user.is_admin() and form.cleaned_data.get('create_reminder'):
                 try:
                     # Criar notificação de lembrete (1 dia após a data da transação, às 9h)
-                    reminder_date = datetime.combine(transaction.date, datetime.min.time().replace(hour=9, minute=0))
+                    reminder_date = datetime.combine(
+                        transaction.date, datetime.min.time().replace(hour=9, minute=0))
                     reminder_date += timedelta(days=1)
                     reminder_date = timezone.make_aware(reminder_date)
-                    
+
                     Notification.objects.create(
                         title=f"Lembrete: {transaction.category.name}",
-                        body=f"Lembrete sobre a transação de {transaction.get_type_display().lower()} de {transaction.get_formatted_value()} para {transaction.church.name}.",
+                        body=(
+                            'Lembrete sobre a transação de '
+                            f'{transaction.get_type_display().lower()} de '
+                            f'{transaction.get_formatted_value()} para '
+                            f'{transaction.church.name}.'
+                        ),
                         date=reminder_date,
                         is_read=False,
                         repeat=False,
@@ -1336,15 +1436,18 @@ def transaction_create(request):
                     )
                     messages.success(request, 'Transação criada com sucesso e lembrete criado!')
                 except Exception as e:
-                    messages.success(request, 'Transação criada com sucesso, mas houve um erro ao criar o lembrete.')
+                    messages.success(
+                        request,
+                        'Transação criada com sucesso, mas houve um erro ao criar o lembrete.'
+                    )
                     print(f"Erro ao criar lembrete: {e}")
             else:
                 messages.success(request, 'Transação criada com sucesso!')
-            
+
             return redirect('transaction_list')
     else:
         form = TransactionForm(user=request.user)
-    
+
     # Preparar dados para os filtros baseado no tipo de usuário
     if request.user.is_admin():
         fields = Field.objects.all().order_by('name')
@@ -1357,7 +1460,7 @@ def transaction_create(request):
         else:
             fields = Field.objects.none()
             churches = Church.objects.none()
-    
+
     context = {
         'title': 'Nova Transação',
         'form': form,
@@ -1365,15 +1468,16 @@ def transaction_create(request):
         'fields': fields,
         'churches': churches,
     }
-    
+
     return render(request, 'pages/transaction_form.html', context)
+
 
 @password_changed_required
 @admin_or_treasurer_required
 def transaction_view(request, pk):
     """Visualizar transação - Modo somente leitura"""
     transaction = get_object_or_404(Transaction, pk=pk)
-    
+
     # Verificar se o usuário tem acesso à transação
     if not request.user.is_admin():
         # Supervisor e Tesoureiro: verificar se têm acesso
@@ -1385,24 +1489,26 @@ def transaction_view(request, pk):
                 transaction.user == request.user or  # Sua própria transação
                 (
                     transaction.user.role in ('treasurer', 'supervisor') and
-                    transaction.user.fields.filter(id__in=supervisor_fields.values_list('id', flat=True)).exists() and
+                    transaction.user.fields.filter(
+                        id__in=supervisor_fields.values_list('id', flat=True)
+                    ).exists() and
                     supervisor_fields.filter(id=transaction.church.field.id).exists()
                 )
             )
         else:
             # Tesoureiro: apenas suas próprias transações
             can_view = transaction.user == request.user
-        
+
         if not can_view:
             messages.error(request, 'Você não tem permissão para visualizar esta transação.')
             return redirect('transaction_list')
-    
+
     form = TransactionForm(instance=transaction, user=request.user)
-    
+
     # Desabilitar todos os campos do formulário
     for field_name in form.fields:
         form.fields[field_name].disabled = True
-    
+
     # Preparar dados para os filtros baseado no tipo de usuário
     if request.user.is_admin():
         fields = Field.objects.all().order_by('name')
@@ -1415,7 +1521,7 @@ def transaction_view(request, pk):
         else:
             fields = Field.objects.none()
             churches = Church.objects.none()
-    
+
     context = {
         'title': 'Visualizar Transação',
         'form': form,
@@ -1425,32 +1531,43 @@ def transaction_view(request, pk):
         'fields': fields,
         'churches': churches,
     }
-    
+
     return render(request, 'pages/transaction_form.html', context)
+
 
 @admin_required
 @password_changed_required
 def transaction_edit(request, pk):
     """Editar transação - Apenas administradores"""
     transaction = get_object_or_404(Transaction, pk=pk)
-    
+
     if request.method == 'POST':
         form = TransactionForm(request.POST, request.FILES, instance=transaction, user=request.user)
         if form.is_valid():
             form.save()
-            log_action(request.user, 'update', transaction, f'Editou transação ID: {transaction.id}, {transaction.get_type_display()}, {transaction.get_formatted_value()}, {transaction.category.name}', request)
+            log_action(request.user, 'update', transaction,
+                       f'Editou transação ID: {transaction.id}, '
+                       f'{transaction.get_type_display()}, '
+                       f'{transaction.get_formatted_value()}, '
+                       f'{transaction.category.name}', request)
 
             # Verificar se deve criar um lembrete
             if form.cleaned_data.get('create_reminder'):
                 try:
                     # Criar notificação de lembrete (1 dia após a data da transação, às 9h)
-                    reminder_date = datetime.combine(transaction.date, datetime.min.time().replace(hour=9, minute=0))
+                    reminder_date = datetime.combine(
+                        transaction.date, datetime.min.time().replace(hour=9, minute=0))
                     reminder_date += timedelta(days=1)
                     reminder_date = timezone.make_aware(reminder_date)
-                    
+
                     Notification.objects.create(
                         title=f"Lembrete: {transaction.category.name}",
-                        body=f"Lembrete sobre a transação de {transaction.get_type_display().lower()} de {transaction.get_formatted_value()} para {transaction.church.name}.",
+                        body=(
+                            'Lembrete sobre a transação de '
+                            f'{transaction.get_type_display().lower()} de '
+                            f'{transaction.get_formatted_value()} para '
+                            f'{transaction.church.name}.'
+                        ),
                         date=reminder_date,
                         is_read=False,
                         repeat=False,
@@ -1459,17 +1576,19 @@ def transaction_edit(request, pk):
                     )
                     messages.success(request, 'Transação atualizada com sucesso e lembrete criado!')
                 except Exception as e:
-                    messages.success(request, 'Transação atualizada com sucesso, mas houve um erro ao criar o lembrete.')
+                    messages.success(
+                        request,
+                        'Transação atualizada com sucesso, mas houve um erro ao criar '
+                        'o lembrete.'
+                    )
                     print(f"Erro ao criar lembrete: {e}")
             else:
                 messages.success(request, 'Transação atualizada com sucesso!')
-            
+
             return redirect('transaction_list')
     else:
         form = TransactionForm(instance=transaction, user=request.user)
-    
 
-    
     # Preparar dados para os filtros baseado no tipo de usuário
     if request.user.is_admin():
         fields = Field.objects.all().order_by('name')
@@ -1482,7 +1601,7 @@ def transaction_edit(request, pk):
         else:
             fields = Field.objects.none()
             churches = Church.objects.none()
-    
+
     context = {
         'title': 'Editar Transação',
         'form': form,
@@ -1491,27 +1610,33 @@ def transaction_edit(request, pk):
         'fields': fields,
         'churches': churches,
     }
-    
+
     return render(request, 'pages/transaction_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def transaction_delete(request, pk):
     """Excluir transação - Apenas administradores"""
     transaction = get_object_or_404(Transaction, pk=pk)
-    
+
     if request.method == 'POST':
-        log_action(request.user, 'delete', transaction, f'Excluiu transação ID: {transaction.id}, {transaction.get_type_display()}, {transaction.get_formatted_value()}, {transaction.category.name}', request)
+        log_action(request.user, 'delete', transaction,
+                   f'Excluiu transação ID: {transaction.id}, '
+                   f'{transaction.get_type_display()}, '
+                   f'{transaction.get_formatted_value()}, '
+                   f'{transaction.category.name}', request)
         transaction.delete()
         messages.success(request, 'Transação excluída com sucesso!')
         return redirect('transaction_list')
-    
+
     context = {
         'title': 'Excluir Transação',
         'transaction': transaction,
     }
-    
+
     return render(request, 'pages/transaction_confirm_delete.html', context)
+
 
 @require_http_methods(["POST"])
 @password_changed_required
@@ -1534,10 +1659,15 @@ def transaction_bulk_delete(request):
 
     transactions = Transaction.objects.filter(id__in=ids)
     for transaction in transactions:
-        log_action(request.user, 'delete', transaction, f'Excluiu transação ID: {transaction.id}, {transaction.get_type_display()}, {transaction.get_formatted_value()}, {transaction.category.name}', request)
+        log_action(request.user, 'delete', transaction,
+                   f'Excluiu transação ID: {transaction.id}, '
+                   f'{transaction.get_type_display()}, '
+                   f'{transaction.get_formatted_value()}, '
+                   f'{transaction.category.name}', request)
     deleted_count = transactions.count()
     transactions.delete()
     return JsonResponse({'deleted': deleted_count})
+
 
 @require_http_methods(["POST"])
 @password_changed_required
@@ -1562,29 +1692,36 @@ def transaction_bulk_check(request):
     transactions = Transaction.objects.filter(id__in=ids)
     action_label = 'Conferiu' if checked else 'Desconferiu'
     for transaction in transactions:
-        log_action(request.user, 'update', transaction, f'{action_label} transação ID: {transaction.id}, {transaction.get_type_display()}, {transaction.get_formatted_value()}, {transaction.category.name}', request)
+        log_action(request.user, 'update', transaction,
+                   f'{action_label} transação ID: {transaction.id}, '
+                   f'{transaction.get_type_display()}, '
+                   f'{transaction.get_formatted_value()}, '
+                   f'{transaction.category.name}', request)
     updated_count = transactions.update(is_checked=checked)
     return JsonResponse({'updated': updated_count})
 
 # Views de Categorias (apenas admin)
+
+
 @password_changed_required
 @admin_required
 def category_list(request):
     """Lista de categorias"""
     categories = Category.objects.all().order_by('-is_active', 'name')
-    
+
     # Busca por nome
     search_query = request.GET.get('search', '').strip()
     if search_query:
         categories = categories.filter(search_q(search_query, 'name'))
-    
+
     context = {
         'title': 'Categorias',
         'categories': categories,
         'search_query': search_query,
     }
-    
+
     return render(request, 'pages/category_list.html', context)
+
 
 @password_changed_required
 @admin_required
@@ -1594,80 +1731,87 @@ def category_create(request):
         form = CategoryForm(request.POST)
         if form.is_valid():
             form.save()
-            log_action(request.user, 'create', form.instance, f'Criou categoria {form.instance.name}', request)
+            log_action(request.user, 'create', form.instance,
+                       f'Criou categoria {form.instance.name}', request)
             messages.success(request, 'Categoria criada com sucesso!')
             return redirect('category_list')
     else:
         form = CategoryForm()
-    
+
     context = {
         'title': 'Nova Categoria',
         'form': form,
     }
-    
+
     return render(request, 'pages/category_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def category_edit(request, pk):
     """Editar categoria"""
     category = get_object_or_404(Category, pk=pk)
-    
+
     if request.method == 'POST':
         form = CategoryForm(request.POST, instance=category)
         if form.is_valid():
             form.save()
-            log_action(request.user, 'update', category, f'Editou categoria {category.name}', request)
+            log_action(request.user, 'update', category,
+                       f'Editou categoria {category.name}', request)
             messages.success(request, 'Categoria atualizada com sucesso!')
             return redirect('category_list')
     else:
         form = CategoryForm(instance=category)
-    
+
     context = {
         'title': 'Editar Categoria',
         'form': form,
         'category': category,
     }
-    
+
     return render(request, 'pages/category_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def category_delete(request, pk):
     """Ativar/Inativar categoria"""
     category = get_object_or_404(Category, pk=pk)
-    
+
     if request.method == 'POST':
         category.is_active = not category.is_active
         category.save()
         status = 'ativada' if category.is_active else 'inativada'
-        log_action(request.user, 'update', category, f'{status.capitalize()} categoria {category.name}', request)
+        log_action(request.user, 'update', category,
+                   f'{status.capitalize()} categoria {category.name}', request)
         messages.success(request, f'Categoria {status} com sucesso!')
         return redirect('category_list')
-    
+
     context = {
         'title': 'Inativar Categoria' if category.is_active else 'Ativar Categoria',
         'category': category,
     }
-    
+
     return render(request, 'pages/category_confirm_delete.html', context)
 
 # Views de Igrejas (apenas admin)
+
+
 @password_changed_required
 @admin_required
 def church_list(request):
     """Lista de igrejas"""
     churches = Church.objects.all().order_by('-is_active', 'name')
-    
+
     # Busca por nome ou pastor
     search_query = request.GET.get('search', '').strip()
     if search_query:
         churches = churches.filter(search_q(search_query, 'name', 'shepherd__name'))
-    
+
     # Filtro por campo
     field_filter = request.GET.get('field')
     selected_field_obj = None
-    
+
     if field_filter:
         churches = churches.filter(field_id=field_filter)
         # Buscar o objeto do campo selecionado para mostrar o nome
@@ -1675,10 +1819,10 @@ def church_list(request):
             selected_field_obj = Field.objects.get(id=field_filter)
         except Field.DoesNotExist:
             pass
-    
+
     # Buscar todos os campos para o filtro
     fields = Field.objects.all().order_by('name')
-    
+
     context = {
         'title': 'Igrejas',
         'churches': churches,
@@ -1687,8 +1831,9 @@ def church_list(request):
         'selected_field_obj': selected_field_obj,
         'search_query': search_query,
     }
-    
+
     return render(request, 'pages/church_list.html', context)
+
 
 @password_changed_required
 @admin_required
@@ -1708,15 +1853,16 @@ def church_create(request):
             return redirect('church_list')
     else:
         form = ChurchForm()
-    
+
     context = {
         'title': 'Nova Igreja',
         'form': form,
         'shepherds': Shepherd.objects.all().order_by('name'),
         'fields': Field.objects.all().order_by('name'),
     }
-    
+
     return render(request, 'pages/church_form.html', context)
+
 
 @password_changed_required
 @admin_required
@@ -1724,14 +1870,15 @@ def church_edit(request, pk):
     """Editar igreja"""
     church = get_object_or_404(Church, pk=pk)
     old_shepherd = church.shepherd
-    
+
     if request.method == 'POST':
         form = ChurchForm(request.POST, request.FILES, instance=church)
         if form.is_valid():
             church = form.save()
             log_action(request.user, 'update', church, f'Editou igreja {church.name}', request)
             if old_shepherd != church.shepherd:
-                ShepherdHistory.objects.filter(church=church, end_date__isnull=True).update(end_date=date.today())
+                ShepherdHistory.objects.filter(
+                    church=church, end_date__isnull=True).update(end_date=date.today())
                 ShepherdHistory.objects.create(
                     church=church,
                     shepherd=church.shepherd,
@@ -1741,7 +1888,7 @@ def church_edit(request, pk):
             return redirect('church_list')
     else:
         form = ChurchForm(instance=church)
-    
+
     context = {
         'title': 'Editar Igreja',
         'form': form,
@@ -1749,49 +1896,55 @@ def church_edit(request, pk):
         'shepherds': Shepherd.objects.all().order_by('name'),
         'fields': Field.objects.all().order_by('name'),
     }
-    
+
     return render(request, 'pages/church_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def church_delete(request, pk):
     """Ativar/Inativar igreja"""
     church = get_object_or_404(Church, pk=pk)
-    
+
     if request.method == 'POST':
         church.is_active = not church.is_active
         church.save()
         status = 'ativada' if church.is_active else 'inativada'
-        log_action(request.user, 'update', church, f'{status.capitalize()} igreja {church.name}', request)
+        log_action(request.user, 'update', church,
+                   f'{status.capitalize()} igreja {church.name}', request)
         messages.success(request, f'Igreja {status} com sucesso!')
         return redirect('church_list')
-    
+
     context = {
         'title': 'Inativar Igreja' if church.is_active else 'Ativar Igreja',
         'church': church,
     }
-    
+
     return render(request, 'pages/church_confirm_delete.html', context)
 
 # Views de Usuários (apenas admin)
+
+
 @password_changed_required
 @admin_required
 def user_list(request):
     """Lista de usuários"""
-    users = User.objects.all().exclude(email=settings.SYSTEM_HIDDEN_EMAIL).order_by('-is_active', 'first_name', 'last_name')
-    
+    users = User.objects.all().exclude(email=settings.SYSTEM_HIDDEN_EMAIL).order_by(
+        '-is_active', 'first_name', 'last_name')
+
     # Busca por nome, email ou função
     search_query = request.GET.get('search', '').strip()
     if search_query:
         users = users.filter(search_q(search_query, 'first_name', 'last_name', 'email', 'role'))
-    
+
     context = {
         'title': 'Usuários',
         'users': users,
         'search_query': search_query,
     }
-    
+
     return render(request, 'pages/user_list.html', context)
+
 
 @password_changed_required
 @admin_required
@@ -1802,83 +1955,89 @@ def user_create(request):
         if form.is_valid():
             user = form.save(commit=False)
             user.save()
-            
+
             # Salvar o formulário para processar campos many-to-many se houver
             form.save()
-            log_action(request.user, 'create', user, f'Criou usuário {user.get_full_name()}', request)
+            log_action(request.user, 'create', user,
+                       f'Criou usuário {user.get_full_name()}', request)
 
             messages.success(request, f'Usuário {user.get_full_name()} criado com sucesso!')
             return redirect('user_list')
     else:
         form = UserForm(user=request.user)
-    
+
     context = {
         'title': 'Novo Usuário',
         'form': form,
     }
-    
+
     return render(request, 'pages/user_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def user_edit(request, pk):
     """Editar usuário"""
     user = get_object_or_404(User, pk=pk)
-    
+
     if user.email == settings.SYSTEM_HIDDEN_EMAIL:
         messages.error(request, 'Este usuário não pode ser editado.')
         return redirect('user_list')
-    
+
     if not _can_manage_user(request.user, user, 'edit'):
         messages.error(request, 'Você não tem permissão para editar este usuário.')
         return redirect('user_list')
-    
+
     if request.method == 'POST':
         form = UserForm(request.POST, instance=user, user=request.user)
         if form.is_valid():
             form.save()
-            log_action(request.user, 'update', user, f'Editou usuário {user.get_full_name()}', request)
+            log_action(request.user, 'update', user,
+                       f'Editou usuário {user.get_full_name()}', request)
             messages.success(request, 'Usuário atualizado com sucesso!')
             return redirect('user_list')
     else:
         form = UserForm(instance=user, user=request.user)
-    
+
     context = {
         'title': 'Editar Usuário',
         'form': form,
         'user_obj': user,
     }
-    
+
     return render(request, 'pages/user_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def user_delete(request, pk):
     """Ativar/Desativar usuário"""
     user = get_object_or_404(User, pk=pk)
-    
+
     if user.email == settings.SYSTEM_HIDDEN_EMAIL:
         messages.error(request, 'Este usuário não pode ser alterado.')
         return redirect('user_list')
-    
+
     if not _can_manage_user(request.user, user, 'toggle_active'):
         messages.error(request, 'Você não tem permissão para inativar ou ativar este usuário.')
         return redirect('user_list')
-    
+
     if request.method == 'POST':
         user.is_active = not user.is_active
         user.save()
         status = 'ativado' if user.is_active else 'desativado'
-        log_action(request.user, 'update', user, f'{status.capitalize()} usuário {user.get_full_name()}', request)
+        log_action(request.user, 'update', user,
+                   f'{status.capitalize()} usuário {user.get_full_name()}', request)
         messages.success(request, f'Usuário {status} com sucesso!')
         return redirect('user_list')
-    
+
     context = {
         'title': 'Desativar Usuário' if user.is_active else 'Ativar Usuário',
         'user_obj': user,
     }
-    
+
     return render(request, 'pages/user_confirm_delete.html', context)
+
 
 @admin_required
 @password_changed_required
@@ -1886,22 +2045,30 @@ def user_reset_password(request, pk):
     """Resetar senha do usuário para a senha padrão"""
     if request.method == 'POST':
         user = get_object_or_404(User, pk=pk)
-        
+
         if user.email == settings.SYSTEM_HIDDEN_EMAIL:
-            return JsonResponse({'success': False, 'error': 'Este usuário não pode ter a senha resetada.'})
-        
+            return JsonResponse({
+                'success': False,
+                'error': 'Este usuário não pode ter a senha resetada.'
+            })
+
         if not _can_manage_user(request.user, user, 'edit'):
-            return JsonResponse({'success': False, 'error': 'Você não tem permissão para resetar a senha deste usuário.'})
-        
+            return JsonResponse({
+                'success': False,
+                'error': 'Você não tem permissão para resetar a senha deste usuário.'
+            })
+
         try:
             user.password = make_password(settings.DEFAULT_USER_PASSWORD)
             user.password_changed = False  # Força o usuário a trocar a senha novamente
             user.save()
             return JsonResponse({'success': True})
-        except Exception as e:
-            return JsonResponse({'success': False, 'error': 'Erro ao resetar senha. Tente novamente.'})
+        except Exception:
+            return JsonResponse({
+                'success': False,
+                'error': 'Erro ao resetar senha. Tente novamente.'
+            })
     return JsonResponse({'success': False, 'error': 'Método não permitido'})
-
 
 
 @password_changed_required
@@ -1909,50 +2076,53 @@ def user_reset_password(request, pk):
 def user_activate(request, pk):
     """Reativar usuário"""
     user = get_object_or_404(User, pk=pk)
-    
+
     if user.email == settings.SYSTEM_HIDDEN_EMAIL:
         messages.error(request, 'Este usuário não pode ser reativado.')
         return redirect('user_list')
-    
+
     if not _can_manage_user(request.user, user, 'toggle_active'):
         messages.error(request, 'Você não tem permissão para ativar este usuário.')
         return redirect('user_list')
-    
+
     if request.method == 'POST':
         user.is_active = True
         user.save()
         messages.success(request, 'Usuário reativado com sucesso!')
         return redirect('user_list')
-    
+
     context = {
         'title': 'Reativar Usuário',
         'user_obj': user,
     }
-    
+
     return render(request, 'pages/user_confirm_delete.html', context)
 
 # Views de Campos (apenas admin)
+
+
 @password_changed_required
 @admin_required
 def field_list(request):
     """Lista de campos"""
-    
+
     fields = Field.objects.annotate(
         church_count=Count('church', distinct=True)
     ).order_by('-is_active', 'name')
-    
+
     # Busca por nome
     search_query = request.GET.get('search', '').strip()
     if search_query:
         fields = fields.filter(search_q(search_query, 'name'))
-    
+
     context = {
         'title': 'Campos',
         'fields': fields,
         'search_query': search_query,
     }
-    
+
     return render(request, 'pages/field_list.html', context)
+
 
 @password_changed_required
 @admin_required
@@ -1962,25 +2132,27 @@ def field_create(request):
         form = FieldForm(request.POST)
         if form.is_valid():
             form.save()
-            log_action(request.user, 'create', form.instance, f'Criou campo {form.instance.name}', request)
+            log_action(request.user, 'create', form.instance,
+                       f'Criou campo {form.instance.name}', request)
             messages.success(request, 'Campo criado com sucesso!')
             return redirect('field_list')
     else:
         form = FieldForm()
-    
+
     context = {
         'title': 'Novo Campo',
         'form': form,
     }
-    
+
     return render(request, 'pages/field_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def field_edit(request, pk):
     """Editar campo"""
     field = get_object_or_404(Field, pk=pk)
-    
+
     if request.method == 'POST':
         form = FieldForm(request.POST, instance=field)
         if form.is_valid():
@@ -1990,44 +2162,48 @@ def field_edit(request, pk):
             return redirect('field_list')
     else:
         form = FieldForm(instance=field)
-    
+
     context = {
         'title': 'Editar Campo',
         'form': form,
         'field': field,
     }
-    
+
     return render(request, 'pages/field_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def field_delete(request, pk):
     """Ativar/Inativar campo"""
     field = get_object_or_404(Field, pk=pk)
-    
+
     if request.method == 'POST':
         field.is_active = not field.is_active
         field.save()
         status = 'ativado' if field.is_active else 'inativado'
-        log_action(request.user, 'update', field, f'{status.capitalize()} campo {field.name}', request)
+        log_action(request.user, 'update', field,
+                   f'{status.capitalize()} campo {field.name}', request)
         messages.success(request, f'Campo {status} com sucesso!')
         return redirect('field_list')
-    
+
     context = {
         'title': 'Inativar Campo' if field.is_active else 'Ativar Campo',
         'field': field,
     }
-    
+
     return render(request, 'pages/field_confirm_delete.html', context)
 
 # API Views para AJAX
+
+
 @password_changed_required
 @admin_or_treasurer_required
 def get_churches(request):
     """Retorna igrejas de um campo e/ou pastor via AJAX"""
     field_id = request.GET.get('field')
     shepherd_id = request.GET.get('shepherd')
-    
+
     # Base segura conforme permissões
     if request.user.is_admin():
         churches = Church.objects.filter(is_active=True)
@@ -2036,25 +2212,24 @@ def get_churches(request):
             churches = Church.objects.filter(is_active=True, field__in=request.user.fields.all())
         else:
             churches = Church.objects.none()
-    
+
     if field_id:
         churches = churches.filter(field_id=field_id)
-    
+
     if shepherd_id:
         churches = churches.filter(shepherd_id=shepherd_id)
-    
+
     churches_data = churches.values('id', 'name')
     return JsonResponse({'churches': list(churches_data)})
-
 
 
 @password_changed_required
 @admin_or_treasurer_required
 def transaction_export_pdf(request):
     """Exporta transações filtradas para PDF"""
-    
+
     # Debug: Log dos parâmetros recebidos
-    print(f"DEBUG - Parâmetros recebidos na exportação PDF:")
+    print("DEBUG - Parâmetros recebidos na exportação PDF:")
     print(f"DEBUG - category: {request.GET.get('category', '')}")
     print(f"DEBUG - type: {request.GET.get('type', '')}")
     print(f"DEBUG - date_from: {request.GET.get('date_from', '')}")
@@ -2062,7 +2237,7 @@ def transaction_export_pdf(request):
     print(f"DEBUG - field: {request.GET.get('field', '')}")
     print(f"DEBUG - church: {request.GET.get('church', '')}")
     print(f"DEBUG - search: {request.GET.get('search', '')}")
-    
+
     # Obter os mesmos filtros da view transaction_list
     if request.user.is_admin():
         transactions = Transaction.objects.filter(
@@ -2084,7 +2259,7 @@ def transaction_export_pdf(request):
             church__is_active=True,
             church__field__is_active=True,
         )
-    
+
     # Aplicar filtros (usando getlist para múltiplas seleções)
     search = request.GET.get('search', '')
     selected_categories = request.GET.getlist('category')
@@ -2095,67 +2270,68 @@ def transaction_export_pdf(request):
     selected_churches = request.GET.getlist('church')
     selected_shepherds = request.GET.getlist('shepherd')
     selected_users = request.GET.getlist('user')
-    
+
     # Debug: Log dos filtros aplicados
-    print(f"DEBUG - Filtros aplicados:")
+    print("DEBUG - Filtros aplicados:")
     print(f"DEBUG - Total inicial de transações: {transactions.count()}")
-    
+
     # Definir datas padrão se não fornecidas
     today = date.today()
     if not date_from:
         first_day = date(today.year, today.month, 1)
         date_from = first_day.strftime('%Y-%m-%d')
-    
+
     if not date_to:
         last_day = date(today.year, today.month, monthrange(today.year, today.month)[1])
         date_to = last_day.strftime('%Y-%m-%d')
-    
+
     # Aplicar filtros
     if search:
         transactions = transactions.filter(
             search_q(search, 'desc', 'category__name')
         )
         print(f"DEBUG - Após filtro de busca: {transactions.count()} transações")
-    
+
     if selected_categories:
         transactions = transactions.filter(category_id__in=selected_categories)
         print(f"DEBUG - Após filtro de categorias: {transactions.count()} transações")
-    
+
     if transaction_type:
         transactions = transactions.filter(type=transaction_type)
         print(f"DEBUG - Após filtro de tipo: {transactions.count()} transações")
-    
+
     if date_from:
         transactions = transactions.filter(date__gte=date_from)
         print(f"DEBUG - Após filtro de data inicial: {transactions.count()} transações")
-    
+
     if date_to:
         transactions = transactions.filter(date__lte=date_to)
         print(f"DEBUG - Após filtro de data final: {transactions.count()} transações")
-    
+
     if selected_fields:
         if request.user.is_admin():
             transactions = transactions.filter(church__field_id__in=selected_fields)
         elif request.user.fields.count() > 1:
-            valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+            valid_fields = request.user.fields.filter(
+                id__in=selected_fields).values_list('id', flat=True)
             if valid_fields:
                 transactions = transactions.filter(church__field_id__in=valid_fields)
         print(f"DEBUG - Após filtro de campos: {transactions.count()} transações")
-    
+
     if selected_churches:
         transactions = transactions.filter(church_id__in=selected_churches)
         print(f"DEBUG - Após filtro de igrejas: {transactions.count()} transações")
-    
+
     if selected_shepherds:
         transactions = transactions.filter(church__shepherd_id__in=selected_shepherds)
         print(f"DEBUG - Após filtro de pastores: {transactions.count()} transações")
-    
+
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
         print(f"DEBUG - Após filtro de usuários: {transactions.count()} transações")
-    
+
     print(f"DEBUG - Total final de transações: {transactions.count()}")
-    
+
     # Calcular totais
     total_transactions = transactions.count()
     total_income = transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
@@ -2165,19 +2341,19 @@ def transaction_export_pdf(request):
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(transactions)
     balance_cash = float(balance) - balance_pix
-    
+
     # Criar o PDF
     response = HttpResponse(content_type='application/pdf')
     # Formatar nome do arquivo no formato brasileiro (dia-mes-ano)
     filename_date = date.today().strftime("%d-%m-%Y")
     response['Content-Disposition'] = f'attachment; filename="transacoes_{filename_date}.pdf"'
-    
+
     # Configurar o documento A4 em retrato com margens de 0.5 polegadas
-    doc = SimpleDocTemplate(response, pagesize=A4, 
-                           leftMargin=0.5*inch, rightMargin=0.5*inch, 
-                           topMargin=0.5*inch, bottomMargin=0.5*inch)
+    doc = SimpleDocTemplate(response, pagesize=A4,
+                            leftMargin=0.5*inch, rightMargin=0.5*inch,
+                            topMargin=0.5*inch, bottomMargin=0.5*inch)
     elements = []
-    
+
     # Estilos
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
@@ -2188,7 +2364,7 @@ def transaction_export_pdf(request):
         alignment=TA_CENTER,
         textColor=colors.HexColor('#673ab7')
     )
-    
+
     subtitle_style = ParagraphStyle(
         'CustomSubtitle',
         parent=styles['Heading2'],
@@ -2197,26 +2373,26 @@ def transaction_export_pdf(request):
         alignment=TA_LEFT,
         textColor=colors.HexColor('#495057')
     )
-    
+
     # Título com logo
     title_data = []
-    
+
     # Verificar se o logo existe
     possible_paths = [
         os.path.join(settings.STATIC_ROOT, 'img', 'icon.png'),
         os.path.join(settings.BASE_DIR, 'static', 'img', 'icon.png'),
         os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'img', 'icon.png'),
     ]
-    
+
     icon_path = None
     icon_exists = False
-    
+
     for path in possible_paths:
         if os.path.exists(path):
             icon_path = path
             icon_exists = True
             break
-    
+
     if icon_exists:
         try:
             # Carregar o logo PNG
@@ -2241,7 +2417,7 @@ def transaction_export_pdf(request):
             textColor=colors.HexColor('#673ab7')
         ))
         title_data = [[icon_symbol, Paragraph("Relatório de Transações", title_style)]]
-    
+
     # Criar tabela do título
     title_table = Table(title_data, colWidths=[1.5*inch, 5.5*inch])
     title_table.setStyle(TableStyle([
@@ -2252,51 +2428,51 @@ def transaction_export_pdf(request):
         ('TOPPADDING', (0, 0), (-1, -1), 0),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
     ]))
-    
+
     elements.append(title_table)
     elements.append(Spacer(1, 15))
-    
+
     # Mostrar filtros aplicados
     filters_applied = []
-    
+
     # Formatar datas para o formato brasileiro
     try:
         date_from_formatted = datetime.strptime(date_from, '%Y-%m-%d').strftime('%d/%m/%Y')
     except (ValueError, TypeError):
         date_from_formatted = date_from
-    
+
     try:
         date_to_formatted = datetime.strptime(date_to, '%Y-%m-%d').strftime('%d/%m/%Y')
     except (ValueError, TypeError):
         date_to_formatted = date_to
-    
+
     filters_applied.append(f"Período: {date_from_formatted} a {date_to_formatted}")
-    
+
     if selected_categories:
         category_names = list(
             Category.objects.filter(id__in=selected_categories).values_list('name', flat=True)
         )
         if category_names:
             filters_applied.append(f"Categoria: {', '.join(category_names)}")
-    
+
     if transaction_type:
         type_name = "Entrada" if transaction_type == "income" else "Saída"
         filters_applied.append(f"Tipo: {type_name}")
-    
+
     if selected_fields:
         field_names = list(
             Field.objects.filter(id__in=selected_fields).values_list('name', flat=True)
         )
         if field_names:
             filters_applied.append(f"Campo: {', '.join(field_names)}")
-    
+
     if selected_churches:
         church_names = list(
             Church.objects.filter(id__in=selected_churches).values_list('name', flat=True)
         )
         if church_names:
             filters_applied.append(f"Igreja: {', '.join(church_names)}")
-    
+
     if selected_shepherds:
         shepherd_names = list(
             Shepherd.objects.filter(id__in=selected_shepherds).values_list('name', flat=True)
@@ -2308,41 +2484,48 @@ def transaction_export_pdf(request):
         user_names = [str(user) for user in User.objects.filter(id__in=selected_users)]
         if user_names:
             filters_applied.append(f"Usuário: {', '.join(user_names)}")
-    
+
     if search:
         filters_applied.append(f"Busca: {search}")
-    
+
     # Adicionar filtros aplicados
     if filters_applied:
         elements.append(Paragraph("Filtros Aplicados:", subtitle_style))
         for filter_info in filters_applied:
             elements.append(Paragraph(f"• {filter_info}", subtitle_style))
         elements.append(Spacer(1, 10))
-    
+
     # Informações do relatório
     report_info = [
         f"Total de Transações: {total_transactions}",
-        f"Total de Entradas: R$ {total_income:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'),
-        f"Total de Saídas: R$ {total_expense:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'),
+        f"Total de Entradas: R$ {total_income:,.2f}".replace(
+            ',', 'X').replace('.', ',').replace('X', '.'),
+        f"Total de Saídas: R$ {total_expense:,.2f}".replace(
+            ',', 'X').replace('.', ',').replace('X', '.'),
         f"Saldo: R$ {balance:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'),
-        f"Saldo em Caixa: R$ {balance_cash:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'),
-        f"Saldo em PIX: R$ {balance_pix:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'),
+        f"Saldo em Caixa: R$ {balance_cash:,.2f}".replace(
+            ',', 'X').replace('.', ',').replace('X', '.'),
+        f"Saldo em PIX: R$ {balance_pix:,.2f}".replace(
+            ',', 'X').replace('.', ',').replace('X', '.'),
     ]
-    
+
     for info in report_info:
         elements.append(Paragraph(info, subtitle_style))
-    
+
     elements.append(Spacer(1, 15))
-    
+
     # Cabeçalho da tabela com todas as colunas solicitadas
-    headers = ['Data', 'Tipo', 'Categoria', 'Campo', 'Igreja', 'Descrição', 'Valor', 'Usuário', 'Pastor']
+    headers = ['Data', 'Tipo', 'Categoria', 'Campo',
+               'Igreja', 'Descrição', 'Valor', 'Usuário', 'Pastor']
     data = [headers]
-    
+
     # Dados das transações
-    for transaction in transactions.order_by('-date').select_related('category', 'church', 'church__field', 'church__shepherd', 'user'):
+    for transaction in transactions.order_by('-date').select_related(
+            'category', 'church', 'church__field', 'church__shepherd', 'user'):
         # Formatar valor monetário
-        formatted_value = f"{transaction.value:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-        
+        formatted_value = f"{transaction.value:,.2f}".replace(
+            ',', 'X').replace('.', ',').replace('X', '.')
+
         # Estilos para células
         cell_style = ParagraphStyle(
             'CellStyle',
@@ -2355,7 +2538,7 @@ def transaction_export_pdf(request):
             spaceBefore=1,
             spaceAfter=1
         )
-        
+
         value_style = ParagraphStyle(
             'ValueStyle',
             parent=styles['Normal'],
@@ -2367,7 +2550,7 @@ def transaction_export_pdf(request):
             spaceBefore=1,
             spaceAfter=1
         )
-        
+
         date_style = ParagraphStyle(
             'DateStyle',
             parent=styles['Normal'],
@@ -2379,7 +2562,7 @@ def transaction_export_pdf(request):
             spaceBefore=1,
             spaceAfter=1
         )
-        
+
         type_style = ParagraphStyle(
             'TypeStyle',
             parent=styles['Normal'],
@@ -2391,7 +2574,7 @@ def transaction_export_pdf(request):
             spaceBefore=1,
             spaceAfter=1
         )
-        
+
         row = [
             Paragraph(transaction.date.strftime('%d/%m/%Y'), date_style),
             Paragraph('Entrada' if transaction.type == 'income' else 'Saída', type_style),
@@ -2401,13 +2584,17 @@ def transaction_export_pdf(request):
             Paragraph(transaction.desc or '-', cell_style),
             Paragraph(formatted_value, value_style),
             Paragraph(transaction.user.get_full_name() if transaction.user else '-', cell_style),
-            Paragraph(transaction.church.shepherd.name if transaction.church.shepherd else '-', cell_style)
+            Paragraph(
+                transaction.church.shepherd.name if transaction.church.shepherd else '-',
+                cell_style
+            )
         ]
         data.append(row)
-    
+
     # Criar tabela com larguras otimizadas para retrato (9 colunas)
-    table = Table(data, colWidths=[0.7*inch, 0.5*inch, 0.8*inch, 0.8*inch, 1.0*inch, 1.2*inch, 0.7*inch, 0.8*inch, 0.8*inch])
-    
+    table = Table(data, colWidths=[0.7*inch, 0.5*inch, 0.8*inch, 0.8*inch, 1.0*inch,
+                                   1.2*inch, 0.7*inch, 0.8*inch, 0.8*inch])
+
     # Estilo da tabela
     table_style = TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#673ab7')),
@@ -2423,18 +2610,18 @@ def transaction_export_pdf(request):
         ('TOPPADDING', (0, 0), (-1, -1), 2),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
     ])
-    
+
     # Alternar cores das linhas
     for i in range(1, len(data)):
         if i % 2 == 0:
             table_style.add('BACKGROUND', (0, i), (-1, i), colors.lightgrey)
-    
+
     table.setStyle(table_style)
     elements.append(table)
-    
+
     # Gerar PDF
     doc.build(elements)
-    
+
     return response
 
 
@@ -2442,9 +2629,9 @@ def transaction_export_pdf(request):
 @admin_or_treasurer_required
 def transaction_export_xlsx(request):
     """Exporta transações filtradas para XLSX"""
-    
+
     # Debug: Log dos parâmetros recebidos
-    print(f"DEBUG - Parâmetros recebidos na exportação XLSX:")
+    print("DEBUG - Parâmetros recebidos na exportação XLSX:")
     print(f"DEBUG - category: {request.GET.get('category', '')}")
     print(f"DEBUG - type: {request.GET.get('type', '')}")
     print(f"DEBUG - date_from: {request.GET.get('date_from', '')}")
@@ -2452,7 +2639,7 @@ def transaction_export_xlsx(request):
     print(f"DEBUG - field: {request.GET.get('field', '')}")
     print(f"DEBUG - church: {request.GET.get('church', '')}")
     print(f"DEBUG - shepherd: {request.GET.get('shepherd', '')}")
-    
+
     # Obter os mesmos filtros da view transaction_list
     if request.user.is_admin():
         base_transactions = Transaction.objects.filter(
@@ -2474,7 +2661,7 @@ def transaction_export_xlsx(request):
             church__is_active=True,
             church__field__is_active=True,
         )
-    
+
     # Aplicar filtros (usando getlist para múltiplas seleções)
     search = request.GET.get('search', '')
     date_from = request.GET.get('date_from', '')
@@ -2485,93 +2672,99 @@ def transaction_export_xlsx(request):
     selected_churches = request.GET.getlist('church')
     selected_shepherds = request.GET.getlist('shepherd')
     selected_users = request.GET.getlist('user')
-    
+
     # Definir datas padrão se não fornecidas
     today = date.today()
     if not date_from:
         first_day = date(today.year, today.month, 1)
         date_from = first_day.strftime('%Y-%m-%d')
-    
+
     if not date_to:
         last_day = date(today.year, today.month, monthrange(today.year, today.month)[1])
         date_to = last_day.strftime('%Y-%m-%d')
-    
+
     # Debug: Log dos filtros aplicados
     print(f"DEBUG - Total inicial de transações: {base_transactions.count()}")
-    
+
     # Aplicar filtros
     filtered_transactions = base_transactions
     if search:
         filtered_transactions = filtered_transactions.filter(
             search_q(search, 'desc', 'category__name', 'church__name', 'church__field__name',
-                     'church__shepherd__name', 'user__first_name', 'user__last_name', 'user__username')
+                     'church__shepherd__name', 'user__first_name', 'user__last_name',
+                     'user__username')
         )
         print(f"DEBUG - Após filtro de busca: {filtered_transactions.count()} transações")
 
-    
     if date_from:
         filtered_transactions = filtered_transactions.filter(date__gte=date_from)
         print(f"DEBUG - Após filtro de data inicial: {filtered_transactions.count()} transações")
-    
+
     if date_to:
         filtered_transactions = filtered_transactions.filter(date__lte=date_to)
         print(f"DEBUG - Após filtro de data final: {filtered_transactions.count()} transações")
-    
+
     if selected_categories:
         filtered_transactions = filtered_transactions.filter(category_id__in=selected_categories)
         print(f"DEBUG - Após filtro de categorias: {filtered_transactions.count()} transações")
-    
+
     if selected_type:
         filtered_transactions = filtered_transactions.filter(type=selected_type)
         print(f"DEBUG - Após filtro de tipo: {filtered_transactions.count()} transações")
-    
+
     if selected_fields:
         if request.user.is_admin():
-            filtered_transactions = filtered_transactions.filter(church__field_id__in=selected_fields)
+            filtered_transactions = filtered_transactions.filter(
+                church__field_id__in=selected_fields)
         elif request.user.fields.count() > 1:
-            valid_fields = request.user.fields.filter(id__in=selected_fields).values_list('id', flat=True)
+            valid_fields = request.user.fields.filter(
+                id__in=selected_fields).values_list('id', flat=True)
             if valid_fields:
-                filtered_transactions = filtered_transactions.filter(church__field_id__in=valid_fields)
+                filtered_transactions = filtered_transactions.filter(
+                    church__field_id__in=valid_fields)
         print(f"DEBUG - Após filtro de campos: {filtered_transactions.count()} transações")
-    
+
     if selected_churches:
         filtered_transactions = filtered_transactions.filter(church_id__in=selected_churches)
         print(f"DEBUG - Após filtro de igrejas: {filtered_transactions.count()} transações")
-    
+
     if selected_shepherds:
-        filtered_transactions = filtered_transactions.filter(church__shepherd_id__in=selected_shepherds)
+        filtered_transactions = filtered_transactions.filter(
+            church__shepherd_id__in=selected_shepherds)
         print(f"DEBUG - Após filtro de pastores: {filtered_transactions.count()} transações")
-    
+
     if selected_users:
-        filtered_transactions = filter_transactions_by_selected_users(filtered_transactions, request, selected_users)
+        filtered_transactions = filter_transactions_by_selected_users(
+            filtered_transactions, request, selected_users)
         print(f"DEBUG - Após filtro de usuários: {filtered_transactions.count()} transações")
-    
+
     print(f"DEBUG - Total final de transações: {filtered_transactions.count()}")
-    
+
     # Criar workbook
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Transações"
-    
+
     # Cabeçalho
     colunas = [
-        "ID", "Data", "Categoria", "Tipo", "Valor", "Igreja", 
+        "ID", "Data", "Categoria", "Tipo", "Valor", "Igreja",
         "Campo", "Pastor", "Descrição", "Usuário", "Data de Criação"
     ]
     ws.append(colunas)
-    
+
     # Estilizar cabeçalho
-    
+
     header_font = Font(bold=True, color="FFFFFF")
     header_fill = PatternFill(start_color="673AB7", end_color="673AB7", fill_type="solid")
-    
+
     for cell in ws[1]:
         cell.font = header_font
         cell.fill = header_fill
         cell.alignment = Alignment(horizontal="center")
-    
+
     # Dados do ORM
-    for transaction in filtered_transactions.select_related('category', 'church', 'church__field', 'church__shepherd', 'user'):
+    for transaction in filtered_transactions.select_related(
+            'category', 'church', 'church__field', 'church__shepherd', 'user'):
         ws.append([
             transaction.id,
             transaction.date.strftime('%d/%m/%Y'),
@@ -2579,18 +2772,26 @@ def transaction_export_xlsx(request):
             'Entrada' if transaction.type == 'income' else 'Saída',
             f'{transaction.value:.2f}',
             transaction.church.name if transaction.church else '',
-            transaction.church.field.name if transaction.church and transaction.church.field else '',
-            transaction.church.shepherd.name if transaction.church and transaction.church.shepherd else '',
+            (
+                transaction.church.field.name
+                if transaction.church and transaction.church.field else ''
+            ),
+            (
+                transaction.church.shepherd.name
+                if transaction.church and transaction.church.shepherd else ''
+            ),
             transaction.desc or '',
-            (transaction.user.get_full_name() or transaction.user.username) if transaction.user else '',
+            (
+                transaction.user.get_full_name() or transaction.user.username
+            ) if transaction.user else '',
             transaction.created_at.strftime('%d/%m/%Y %H:%M') if transaction.created_at else ''
         ])
-    
+
     # Ajustar largura das colunas
     column_widths = [8, 12, 20, 10, 15, 25, 20, 20, 30, 20, 20]
     for i, width in enumerate(column_widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = width
-    
+
     # Resposta HTTP para download
     response = HttpResponse(
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -2598,7 +2799,7 @@ def transaction_export_xlsx(request):
     filename_date = date.today().strftime("%d-%m-%Y")
     response["Content-Disposition"] = f'attachment; filename="transacoes_{filename_date}.xlsx"'
     wb.save(response)
-    
+
     return response
 
 
@@ -2606,7 +2807,7 @@ def transaction_export_xlsx(request):
 @admin_or_treasurer_required
 def churches_by_field_api(request, field_id):
     """API para retornar igrejas de um campo específico"""
-    
+
     try:
         # Verificar permissão do campo para tesoureiros
         if request.user.is_admin():
@@ -2615,13 +2816,13 @@ def churches_by_field_api(request, field_id):
             field = Field.objects.get(pk=field_id)
             if not request.user.fields.filter(pk=field.pk).exists():
                 return JsonResponse({'error': 'Sem permissão para este campo'}, status=403)
-        
+
         # Buscar igrejas do campo
         if request.user.is_admin():
             churches = Church.objects.filter(is_active=True, field=field).order_by('name')
         else:
             churches = Church.objects.filter(is_active=True, field=field).order_by('name')
-        
+
         churches_data = []
         for church in churches:
             churches_data.append({
@@ -2630,12 +2831,12 @@ def churches_by_field_api(request, field_id):
                 'address': church.address or '',
                 'shepherd': church.shepherd.name if church.shepherd else ''
             })
-        
+
         return JsonResponse({
             'field': field.name,
             'churches': churches_data
         })
-        
+
     except Field.DoesNotExist:
         return JsonResponse({'error': 'Campo não encontrado'}, status=404)
     except Exception:
@@ -2646,7 +2847,7 @@ def churches_by_field_api(request, field_id):
 @admin_or_treasurer_required
 def shepherds_by_field_api(request, field_id):
     """API para retornar pastores de um campo específico"""
-    
+
     try:
         # Verificar permissão do campo para tesoureiros
         if request.user.is_admin():
@@ -2655,22 +2856,23 @@ def shepherds_by_field_api(request, field_id):
             field = Field.objects.get(pk=field_id)
             if not request.user.fields.filter(pk=field.pk).exists():
                 return JsonResponse({'error': 'Sem permissão para este campo'}, status=403)
-        
+
         # Buscar pastores do campo (distinct para evitar duplicatas)
-        shepherds = Shepherd.objects.filter(is_active=True, church__field=field).distinct().order_by('name')
-        
+        shepherds = Shepherd.objects.filter(
+            is_active=True, church__field=field).distinct().order_by('name')
+
         shepherds_data = []
         for shepherd in shepherds:
             shepherds_data.append({
                 'id': shepherd.id,
                 'name': shepherd.name
             })
-        
+
         return JsonResponse({
             'field': field.name,
             'shepherds': shepherds_data
         })
-        
+
     except Field.DoesNotExist:
         return JsonResponse({'error': 'Campo não encontrado'}, status=404)
     except Exception:
@@ -2683,43 +2885,46 @@ def category_info_api(request, category_id):
     """API para retornar informações de uma categoria específica"""
     try:
         category = get_object_or_404(Category, pk=category_id, is_active=True)
-        
+
         return JsonResponse({
             'id': category.id,
             'name': category.name,
             'mandatory_proof': category.mandatory_proof
         })
-        
+
     except Category.DoesNotExist:
         return JsonResponse({'error': 'Categoria não encontrada'}, status=404)
     except Exception:
         return JsonResponse({'error': 'Erro ao buscar categoria. Tente novamente.'}, status=500)
 
 # Views de Pastores (apenas admin)
+
+
 @password_changed_required
 @admin_required
 def shepherd_list(request):
     """Lista de pastores"""
-    from django.db.models import Count, Max, Min, OuterRef, Q, Subquery
-    
+    from django.db.models import Count, Max, Min
+
     shepherds = Shepherd.objects.annotate(
         church_count=Count('shepherdhistory__church', distinct=True),
         first_start_date=Min('shepherdhistory__start_date'),
         last_end_date=Max('shepherdhistory__end_date'),
     ).order_by('-is_active', 'name')
-    
+
     # Busca por nome
     search_query = request.GET.get('search', '').strip()
     if search_query:
         shepherds = shepherds.filter(search_q(search_query, 'name'))
-    
+
     context = {
         'title': 'Pastores',
         'shepherds': shepherds,
         'search_query': search_query,
     }
-    
+
     return render(request, 'pages/shepherd_list.html', context)
+
 
 @password_changed_required
 @admin_required
@@ -2729,18 +2934,20 @@ def shepherd_create(request):
         form = ShepherdForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
-            log_action(request.user, 'create', form.instance, f'Criou pastor {form.instance.name}', request)
+            log_action(request.user, 'create', form.instance,
+                       f'Criou pastor {form.instance.name}', request)
             messages.success(request, 'Pastor criado com sucesso!')
             return redirect('shepherd_list')
     else:
         form = ShepherdForm()
-    
+
     context = {
         'title': 'Novo Pastor',
         'form': form,
     }
-    
+
     return render(request, 'pages/shepherd_form.html', context)
+
 
 def _shepherd_history_data(records):
     """Agrega transações por período do histórico de pastores (igreja × pastor)."""
@@ -2773,7 +2980,7 @@ def _shepherd_history_data(records):
 def shepherd_edit(request, pk):
     """Editar pastor"""
     shepherd = get_object_or_404(Shepherd, pk=pk)
-    
+
     if request.method == 'POST':
         form = ShepherdForm(request.POST, request.FILES, instance=shepherd)
         if form.is_valid():
@@ -2783,11 +2990,11 @@ def shepherd_edit(request, pk):
             return redirect('shepherd_list')
     else:
         form = ShepherdForm(instance=shepherd)
-    
+
     # Calcular estatísticas
     churches = shepherd.church_set.all()
     unique_fields = churches.values('field').distinct().count()
-    
+
     context = {
         'title': 'Editar Pastor',
         'form': form,
@@ -2795,36 +3002,40 @@ def shepherd_edit(request, pk):
         'church_count': churches.count(),
         'unique_fields_count': unique_fields,
     }
-    
+
     return render(request, 'pages/shepherd_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def shepherd_delete(request, pk):
     """Ativar/Inativar pastor"""
     shepherd = get_object_or_404(Shepherd, pk=pk)
-    
+
     if request.method == 'POST':
         shepherd.is_active = not shepherd.is_active
         shepherd.save()
         status = 'ativado' if shepherd.is_active else 'inativado'
-        log_action(request.user, 'update', shepherd, f'{status.capitalize()} pastor {shepherd.name}', request)
+        log_action(request.user, 'update', shepherd,
+                   f'{status.capitalize()} pastor {shepherd.name}', request)
         messages.success(request, f'Pastor {shepherd.name} {status} com sucesso!')
         return redirect('shepherd_list')
-    
+
     context = {
         'title': 'Inativar Pastor' if shepherd.is_active else 'Ativar Pastor',
         'shepherd': shepherd,
     }
-    
+
     return render(request, 'pages/shepherd_confirm_delete.html', context)
+
 
 @password_changed_required
 @admin_required
 def shepherd_history(request, church_id):
     """Histórico de pastores por igreja"""
     church = get_object_or_404(Church, pk=church_id)
-    records = ShepherdHistory.objects.filter(church=church).select_related('shepherd').order_by('-start_date')
+    records = ShepherdHistory.objects.filter(
+        church=church).select_related('shepherd').order_by('-start_date')
 
     context = {
         'title': 'Histórico de Pastores',
@@ -2836,12 +3047,14 @@ def shepherd_history(request, church_id):
     }
     return render(request, 'pages/shepherd_history.html', context)
 
+
 @password_changed_required
 @admin_required
 def shepherd_history_by_shepherd(request, pk):
     """Histórico de um pastor em todas as igrejas"""
     shepherd = get_object_or_404(Shepherd, pk=pk)
-    records = ShepherdHistory.objects.filter(shepherd=shepherd).select_related('church').order_by('-start_date')
+    records = ShepherdHistory.objects.filter(
+        shepherd=shepherd).select_related('church').order_by('-start_date')
 
     context = {
         'title': 'Histórico do Pastor',
@@ -2854,10 +3067,16 @@ def shepherd_history_by_shepherd(request, pk):
     return render(request, 'pages/shepherd_history.html', context)
 
 # Views de Logs de Acesso (apenas admin)
+
+
 @password_changed_required
 @admin_required
 def access_log_list(request):
-    """Lista de logs de acesso - padrão no mês atual, mas permite filtrar por qualquer mês via date_from/date_to."""
+    """Lista de logs de acesso.
+
+    Padrão no mês atual, mas permite filtrar por qualquer mês via
+    date_from/date_to.
+    """
     import calendar
     from datetime import date
 
@@ -2874,9 +3093,11 @@ def access_log_list(request):
     # Busca por nome ou email do usuário
     search_query = request.GET.get('search', '').strip()
     if search_query:
-        logs = logs.filter(search_q(search_query, 'user__first_name', 'user__last_name', 'user__email'))
+        logs = logs.filter(search_q(search_query, 'user__first_name',
+                           'user__last_name', 'user__email'))
 
-    # Filtro por data: padrão = mês atual; com datas explícitas, usa o range informado (sem clamp ao mês atual)
+    # Filtro por data: padrão = mês atual; com datas explícitas, usa o range
+    # informado (sem clamp ao mês atual)
     date_from = request.GET.get('date_from', '').strip()
     date_to = request.GET.get('date_to', '').strip()
 
@@ -2899,16 +3120,16 @@ def access_log_list(request):
         created_at__date__gte=date_from_obj,
         created_at__date__lte=date_to_obj,
     )
-    
+
     # Indicador de filtro de data ativo (diferente do mês corrente)
     date_filter_active = (
         date_from_obj != first_day_of_month or
         date_to_obj != last_day_of_month
     )
-    
+
     # Mês selecionado (para o seletor de mês)
     selected_month = date_from_obj.month if date_from_obj else today.month
-    
+
     context = {
         'title': 'Logs de Acesso',
         'logs': logs,
@@ -2923,7 +3144,7 @@ def access_log_list(request):
         'current_month': today.strftime('%B de %Y'),
         'selected_month': selected_month,
     }
-    
+
     return render(request, 'pages/access_log_list.html', context)
 
 
@@ -2935,18 +3156,18 @@ def notification_list(request):
     notifications = Notification.objects.filter(
         created_by=request.user
     ).select_related('created_by').order_by('-created_at')
-    
+
     # Busca por título ou mensagem
     search_query = request.GET.get('search', '').strip()
     if search_query:
         notifications = notifications.filter(search_q(search_query, 'title', 'body'))
-    
+
     context = {
         'title': 'Minhas Notificações',
         'notifications': notifications,
         'search_query': search_query,
     }
-    
+
     return render(request, 'pages/notification_list.html', context)
 
 
@@ -2960,17 +3181,17 @@ def notification_create(request):
             notification = form.save(commit=False)
             notification.created_by = request.user
             notification.save()
-            
+
             messages.success(request, 'Notificação criada com sucesso!')
             return redirect('notification_list')
     else:
         form = NotificationForm()
-    
+
     context = {
         'title': 'Nova Notificação',
         'form': form,
     }
-    
+
     return render(request, 'pages/notification_form.html', context)
 
 
@@ -2979,7 +3200,7 @@ def notification_create(request):
 def notification_edit(request, pk):
     """Editar notificação - apenas as criadas pelo usuário logado"""
     notification = get_object_or_404(Notification, pk=pk, created_by=request.user)
-    
+
     if request.method == 'POST':
         form = NotificationForm(request.POST, instance=notification)
         if form.is_valid():
@@ -2989,31 +3210,32 @@ def notification_edit(request, pk):
             return redirect('notification_list')
     else:
         form = NotificationForm(instance=notification)
-    
+
     context = {
         'title': 'Editar Notificação',
         'form': form,
         'notification': notification,
     }
-    
+
     return render(request, 'pages/notification_form.html', context)
+
 
 @password_changed_required
 @admin_required
 def notification_delete(request, pk):
     """Excluir notificação - apenas as criadas pelo usuário logado"""
     notification = get_object_or_404(Notification, pk=pk, created_by=request.user)
-    
+
     if request.method == 'POST':
         notification.delete()
         messages.success(request, 'Notificação excluída com sucesso!')
         return redirect('notification_list')
-    
+
     context = {
         'title': 'Excluir Notificação',
         'notification': notification,
     }
-    
+
     return render(request, 'pages/notification_confirm_delete.html', context)
 
 
@@ -3025,11 +3247,11 @@ def notification_mark_read(request, pk):
         try:
             data = json.loads(request.body)
             is_read = data.get('is_read', False)
-            
+
             notification = get_object_or_404(Notification, pk=pk, created_by=request.user)
             notification.is_read = is_read
             notification.save()
-            
+
             return JsonResponse({
                 'success': True,
                 'message': 'Status atualizado com sucesso',
@@ -3040,20 +3262,24 @@ def notification_mark_read(request, pk):
                 'success': False,
                 'error': str(e)
             }, status=400)
-    
+
     return JsonResponse({
         'success': False,
         'error': 'Método não permitido'
     }, status=405)
 
+
 @password_changed_required
 @admin_or_treasurer_required
 def get_today_notifications(request):
-    """Buscar notificações vencidas ou do dia atual que não foram lidas via AJAX - apenas do usuário logado"""
+    """Buscar notificações vencidas ou do dia atual que não foram lidas via AJAX.
+
+    Apenas do usuário logado.
+    """
     if request.method == 'GET':
         try:
             today = date.today()
-            
+
             # Buscar notificações vencidas ou com data igual a atual e que não foram lidas
             # Compara apenas a data, ignorando a hora
             notifications = Notification.objects.filter(
@@ -3061,7 +3287,7 @@ def get_today_notifications(request):
                 is_read=False,  # Apenas não lidas
                 created_by=request.user
             ).select_related('created_by').order_by('-date')[:10]
-            
+
             notifications_data = []
             for notification in notifications:
                 notifications_data.append({
@@ -3069,11 +3295,17 @@ def get_today_notifications(request):
                     'title': notification.title,
                     'body': notification.body,
                     'date': notification.date.strftime('%d/%m/%Y %H:%M'),
-                    'created_by': notification.created_by.get_full_name() or notification.created_by.username,
+                    'created_by': (
+                        notification.created_by.get_full_name()
+                        or notification.created_by.username
+                    ),
                     'repeat': notification.repeat,
-                    'repeat_frequency': notification.get_repeat_frequency_display() if notification.repeat else None,
+                    'repeat_frequency': (
+                        notification.get_repeat_frequency_display()
+                        if notification.repeat else None
+                    ),
                 })
-            
+
             return JsonResponse({
                 'success': True,
                 'notifications': notifications_data,
@@ -3084,13 +3316,15 @@ def get_today_notifications(request):
                 'success': False,
                 'error': str(e)
             }, status=500)
-    
+
     return JsonResponse({
         'success': False,
         'error': 'Método não permitido'
     }, status=405)
 
 # Health Check para monitoramento
+
+
 @require_http_methods(["GET"])
 @login_required
 @password_changed_required
@@ -3113,7 +3347,7 @@ def health_check(request):
         # Verificar conexão com o banco de dados
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
-        
+
         return JsonResponse({
             'status': 'healthy',
             'timestamp': timezone.now().isoformat(),
@@ -3409,5 +3643,3 @@ def access_log_list_api(request):
         'action_display': log.get_action_display(),
     } for log in page_items]
     return JsonResponse({'items': items_data, 'pagination': pagination})
-
-
