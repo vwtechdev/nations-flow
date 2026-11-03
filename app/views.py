@@ -1,39 +1,42 @@
-from django.shortcuts import render, redirect, get_object_or_404
+import json
+import os
+from calendar import monthrange
+from datetime import date, datetime, timedelta
+
+import openpyxl
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.contrib import messages
 from django.contrib.auth.hashers import make_password
-from django.db.models import Sum, Q, Count, Min, Max
-from .search import search_q
-from django.db import connection
-from django.http import JsonResponse, HttpResponse
-from django.conf import settings
-from django.views.decorators.http import require_http_methods
-from django.views.decorators.cache import never_cache
 from django.contrib.staticfiles.storage import staticfiles_storage
-
+from django.db import connection
+from django.db.models import Count, Max, Min, Q, Sum
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from datetime import datetime, timedelta, date
-from .models import Church, User, Field, Shepherd, Category, Transaction, AccessLog, Notification, ShepherdHistory, log_action
-from .forms import (
-    ChurchForm, UserForm, FieldForm, ShepherdForm,
-    CategoryForm, TransactionForm, ChangePasswordForm, EmailAuthenticationForm, NotificationForm
-)
-from .decorators import admin_required, treasurer_required, admin_or_treasurer_required, password_changed_required
-from calendar import monthrange
-
-# Importações para PDF
-from reportlab.lib.pagesizes import letter, A4, landscape
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image, PageBreak
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
-import os
-import json
-import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment
-from openpyxl.utils import get_column_letter
+# Importações para PDF
+from reportlab.lib.pagesizes import A4, landscape, letter
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import inch
+from reportlab.platypus import (Image, PageBreak, Paragraph, SimpleDocTemplate,
+                                Spacer, Table, TableStyle)
+
+from .decorators import (admin_or_treasurer_required, admin_required,
+                         password_changed_required, treasurer_required)
+from .forms import (CategoryForm, ChangePasswordForm, ChurchForm,
+                    EmailAuthenticationForm, FieldForm, NotificationForm,
+                    ShepherdForm, TransactionForm, UserForm)
+from .models import (AccessLog, Category, Church, Field, Notification,
+                     Shepherd, ShepherdHistory, Transaction, User, log_action)
+from .search import search_q
+
 
 # Função helper para obter transações baseado no role do usuário
 def get_transactions_for_user(user):
@@ -2697,7 +2700,7 @@ def category_info_api(request, category_id):
 @admin_required
 def shepherd_list(request):
     """Lista de pastores"""
-    from django.db.models import Count, Min, Max, Q, OuterRef, Subquery
+    from django.db.models import Count, Max, Min, OuterRef, Q, Subquery
     
     shepherds = Shepherd.objects.annotate(
         church_count=Count('shepherdhistory__church', distinct=True),
@@ -2855,8 +2858,8 @@ def shepherd_history_by_shepherd(request, pk):
 @admin_required
 def access_log_list(request):
     """Lista de logs de acesso - padrão no mês atual, mas permite filtrar por qualquer mês via date_from/date_to."""
-    from datetime import date
     import calendar
+    from datetime import date
 
     # Calcular primeiro e último dia do mês atual
     today = date.today()
