@@ -19,19 +19,28 @@ from core.models import BaseModel
 def transaction_proof_path(instance, filename):
     ext = os.path.splitext(filename)[1].lower()
     user = slugify(instance.user.get_full_name() or instance.user.username)[:60]
-    return f"proofs/{instance.date:%Y/%m/%d}/{user}_transacao_{instance.date:%d_%m_%Y}_{datetime.now():%H_%M_%S}{ext}"
+    return (
+        f"proofs/{instance.date:%Y/%m/%d}/{user}_transacao_"
+        f"{instance.date:%d_%m_%Y}_{datetime.now():%H_%M_%S}{ext}"
+    )
 
 
 def church_contract_path(instance, filename):
     ext = os.path.splitext(filename)[1].lower()
     name = slugify(instance.name)[:50]
-    return f"churches/{datetime.now():%Y/%m/%d}/{name}_igreja_{datetime.now():%d_%m_%Y_%H_%M_%S}{ext}"
+    return (
+        f"churches/{datetime.now():%Y/%m/%d}/{name}_igreja_"
+        f"{datetime.now():%d_%m_%Y_%H_%M_%S}{ext}"
+    )
 
 
 def shepherd_contract_path(instance, filename):
     ext = os.path.splitext(filename)[1].lower()
     name = slugify(instance.name)[:50]
-    return f"shepherds/{datetime.now():%Y/%m/%d}/{name}_pastor_{datetime.now():%d_%m_%Y_%H_%M_%S}{ext}"
+    return (
+        f"shepherds/{datetime.now():%Y/%m/%d}/{name}_pastor_"
+        f"{datetime.now():%d_%m_%Y_%H_%M_%S}{ext}"
+    )
 
 
 class Field(BaseModel):
@@ -67,7 +76,8 @@ class Shepherd(BaseModel):
 class Church(BaseModel):
     name = models.CharField(max_length=200, verbose_name="Nome da Igreja")
     address = models.CharField(max_length=300, blank=True, null=True, verbose_name="Endereço")
-    shepherd = models.ForeignKey(Shepherd, on_delete=models.CASCADE, verbose_name="Pastor Responsável")
+    shepherd = models.ForeignKey(Shepherd, on_delete=models.CASCADE,
+                                 verbose_name="Pastor Responsável")
     field = models.ForeignKey(Field, on_delete=models.CASCADE, verbose_name="Campo")
     contract = models.FileField(
         upload_to=church_contract_path,
@@ -92,7 +102,8 @@ class User(AbstractUser):
         ('supervisor', 'Supervisor'),
     ]
 
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='treasurer', verbose_name="Função")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES,
+                            default='treasurer', verbose_name="Função")
     fields = models.ManyToManyField(Field, blank=True, verbose_name="Campos")
     is_owner = models.BooleanField(default=False, verbose_name="Administrador Principal")
     password_changed = models.BooleanField(default=False, verbose_name="Senha Alterada")
@@ -128,7 +139,8 @@ class User(AbstractUser):
 
 class Category(BaseModel):
     name = models.CharField(max_length=100, verbose_name="Nome da Categoria")
-    mandatory_proof = models.BooleanField(default=True, verbose_name="Anexo de Comprovante Obrigatório")
+    mandatory_proof = models.BooleanField(
+        default=True, verbose_name="Anexo de Comprovante Obrigatório")
     is_pix = models.BooleanField(default=False, verbose_name="Categoria PIX")
 
     class Meta(BaseModel.Meta):
@@ -195,7 +207,8 @@ class AccessLog(BaseModel):
         ('delete', 'Exclusão'),
     ]
 
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Data e Hora", db_column='timestamp')
+    created_at = models.DateTimeField(
+        auto_now_add=True, verbose_name="Data e Hora", db_column='timestamp')
     user = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name="Usuário")
     action = models.CharField(max_length=20, choices=ACTION_CHOICES, verbose_name="Ação")
     content_type = models.ForeignKey(ContentType, on_delete=models.SET_NULL, null=True, blank=True)
@@ -209,10 +222,13 @@ class AccessLog(BaseModel):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.user.get_full_name()} - {self.get_action_display()} - {self.created_at.strftime('%d/%m/%Y %H:%M:%S')}"
+        created_at = self.created_at.strftime('%d/%m/%Y %H:%M:%S')
+        return f"{self.user.get_full_name()} - {self.get_action_display()} - {created_at}"
 
     def save(self, *args, **kwargs):
-        if self.user and (self.user.is_superuser or self.user.email == settings.SYSTEM_HIDDEN_EMAIL):
+        if self.user and (
+            self.user.is_superuser or self.user.email == settings.SYSTEM_HIDDEN_EMAIL
+        ):
             return
         super().save(*args, **kwargs)
 
@@ -295,7 +311,10 @@ class ShepherdHistory(BaseModel):
 
     def __str__(self):
         end = self.end_date.strftime('%d/%m/%Y') if self.end_date else 'Atual'
-        return f"{self.shepherd.name} → {self.church.name} ({self.start_date.strftime('%d/%m/%Y')} - {end})"
+        return (
+            f"{self.shepherd.name} → {self.church.name} "
+            f"({self.start_date.strftime('%d/%m/%Y')} - {end})"
+        )
 
 
 @receiver(pre_delete, sender=Transaction)
