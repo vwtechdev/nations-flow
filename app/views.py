@@ -419,6 +419,7 @@ def index(request):
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(filtered_transactions)
     balance_cash = float(balance) - balance_pix
+    balance_total = float(balance_cash) + float(balance_pix)
 
     # Dados para o gráfico por categoria
     categories_data = []
@@ -632,6 +633,7 @@ def index(request):
         'balance': balance,
         'balance_cash': balance_cash,
         'balance_pix': balance_pix,
+        'balance_total': balance_total,
         'categories_data': categories_data,
         'churches_data': churches_data,
         'churches_individual_data': churches_individual_data,
@@ -766,6 +768,7 @@ def transaction_list(request):
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(transactions)
     balance_cash = float(balance) - balance_pix
+    balance_total = float(balance_cash) + float(balance_pix)
 
     # Preparar dados para os filtros
     if request.user.is_admin():
@@ -891,6 +894,7 @@ def transaction_list(request):
         'balance': balance,
         'balance_cash': balance_cash,
         'balance_pix': balance_pix,
+        'balance_total': balance_total,
         'user': request.user,
         'active_filters': active_filters,
     }
@@ -1015,6 +1019,7 @@ def transaction_list_api(request):
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(transactions)
     balance_cash = float(balance) - balance_pix
+    balance_total = float(balance_cash) + float(balance_pix)
 
     # Paginação
     page = int(request.GET.get('page', 1))
@@ -1082,6 +1087,7 @@ def transaction_list_api(request):
             'balance': float(balance),
             'balance_cash': float(balance_cash),
             'balance_pix': float(balance_pix),
+            'balance_total': float(balance_total),
         }
     })
 
@@ -1230,6 +1236,7 @@ def transaction_summary_api(request):
     # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
     balance_pix = _calc_balance_pix(filtered)
     balance_cash = float(balance) - balance_pix
+    balance_total = float(balance_cash) + float(balance_pix)
 
     # Por categoria
     categories_qs = Category.objects.all()
@@ -1376,6 +1383,7 @@ def transaction_summary_api(request):
             'balance': balance,
             'balance_cash': float(balance_cash),
             'balance_pix': float(balance_pix),
+            'balance_total': float(balance_total),
         },
         'categories_data': categories_data,
         'churches_data': churches_data,
