@@ -2531,11 +2531,11 @@ kbd {
     }
 }
 
-/* Cards de estatísticas: 5 por linha no desktop (20%) */
+/* Cards de estatísticas: 6 por linha no desktop (1/6 ≈ 16,66%) */
 @media (min-width: 1200px) {
-    .col-xl-20 {
-        flex: 0 0 20%;
-        max-width: 20%;
+    .col-xl-16 {
+        flex: 0 0 16.666667%;
+        max-width: 16.666667%;
     }
 }
 
