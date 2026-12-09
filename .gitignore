@@ -182,4 +182,3 @@ requirements-dev.txt
 settings_dev.py
 core/dev_middleware.py
 app/management/commands/random_data_dev.py
-tasks/
