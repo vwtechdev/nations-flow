@@ -2532,10 +2532,53 @@ kbd {
 }
 
 /* Cards de estatísticas: 6 por linha no desktop (1/6 ≈ 16,66%) */
-@media (min-width: 1200px) {
-    .col-xl-16 {
+@media (min-width: 992px) {
+    .col-lg-16 {
         flex: 0 0 16.666667%;
         max-width: 16.666667%;
+    }
+
+    /* Tipografia fluida por largura do card: encolhe em desktops estreitos
+       (ex.: < 1080px) para manter os 6 cards em uma linha */
+    .col-lg-16 .dashboard-card {
+        container-type: inline-size;
+    }
+
+    .col-lg-16 .dashboard-card .card-body {
+        padding: 0.75rem 0.5rem;
+    }
+
+    /* Sem gutters: mais espaço para o valor na coluna de texto */
+    .col-lg-16 .dashboard-card .row {
+        --bs-gutter-x: 0;
+    }
+
+    .col-lg-16 .dashboard-card .col-auto {
+        margin-left: 0.25rem;
+    }
+
+    /* Largura fixa para o ícone não variar a coluna de texto entre cards */
+    .col-lg-16 .dashboard-card .col-auto i {
+        display: inline-block;
+        width: 1.25em;
+        text-align: center;
+    }
+
+    .col-lg-16 .dashboard-card .text-xs {
+        font-size: 0.6rem !important;
+        font-size: clamp(0.55rem, 7cqw, 0.7rem) !important;
+    }
+
+    .col-lg-16 .dashboard-card .h5 {
+        font-size: 0.9rem !important;
+        font-size: clamp(0.7rem, 8cqw, 1.25rem) !important;
+    }
+}
+
+/* Desktops estreitos: ícone decorativo oculto para o valor caber em uma linha */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .col-lg-16 .dashboard-card .col-auto {
+        display: none;
     }
 }
 
