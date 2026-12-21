@@ -57,7 +57,7 @@ O arquivo `app/views.py` contém todas as views (controllers) da aplicação, or
     - Por campo (entrada/saída)
     - Por igreja individual (entrada/saída)
     - Mensal (linha do tempo)
-  - Totais: transações, entradas, saídas, saldo em caixa, saldo em PIX (5 cards)
+  - Totais: um card por caixa ativo (Transações, Entradas, Saídas, Saldo em Caixa, Saldo em PIX, Saldo Total), calculados via `_cash_register_totals` respeitando os filtros aplicados; caixas inativos não aparecem e transações de categorias fora de caixas não entram nos cards
   - Transações recentes (últimas 10)
   - Logs de acesso recentes (últimos 20, apenas admin)
 
@@ -73,7 +73,7 @@ O arquivo `app/views.py` contém todas as views (controllers) da aplicação, or
 - **Funcionalidade**:
   - Lista transações com paginação AJAX (header de paginação sempre visível, mesmo sem resultados)
   - Filtros: busca, categoria, tipo, status (Conferido/Pendente via `?checked=`), data, campo, igreja, pastor, usuário
-  - Totais calculados (entradas, saídas, saldo em caixa, saldo em PIX)
+  - Um card por caixa ativo com os totais calculados (Transações, Entradas, Saídas, Saldo em Caixa, Saldo em PIX, Saldo Total), respeitando filtros e escopo de permissão do usuário
   - Coluna Status com badge Conferido/Pendente
   - Barra de bulk actions (só admin): excluir selecionadas, marcar/desmarcar conferência
   - Datas padrão: mês atual
@@ -86,7 +86,7 @@ O arquivo `app/views.py` contém todas as views (controllers) da aplicação, or
 - **Funcionalidade**:
   - API AJAX para paginação de transações
   - Retorna dados paginados (10/20/50 por página via `?per_page=`, padrão 20; `total_pages` mínimo 1)
-  - Inclui `is_checked` por transação e totais (`balance_cash`, `balance_pix`)
+  - Inclui `is_checked` por transação e `cash_registers` com os totais por caixa ativo (calculados sobre o queryset filtrado completo, antes da paginação; respeitam o escopo de permissão)
 
 #### `transaction_summary_api(request)`
 - **Rota**: `/transactions/summary/`
@@ -97,7 +97,7 @@ O arquivo `app/views.py` contém todas as views (controllers) da aplicação, or
   - API para resumo do dashboard
   - Retorna agregados e séries temporais
   - Aceita filtros via POST (JSON) ou GET
-  - Dados: totais (incluindo `balance_cash` e `balance_pix`), por categoria, por campo, por igreja, mensal
+  - Dados: `cash_registers` (totais por caixa ativo), por categoria, por campo, por igreja, mensal
 
 #### `transaction_create(request)`
 - **Rota**: `/transactions/create/`
@@ -158,7 +158,7 @@ O arquivo `app/views.py` contém todas as views (controllers) da aplicação, or
 - **Funcionalidade**:
   - Exporta transações filtradas para PDF
   - Usa ReportLab
-  - Inclui logo, filtros aplicados, totais (entradas, saídas, saldo, saldo em caixa, saldo em PIX) e tabela de transações
+  - Inclui logo, filtros aplicados, totais (entradas, saídas, saldo, saldo em caixa, saldo em PIX), seção "Resumo por Caixa" (uma linha por caixa ativo com Transações, Entradas, Saídas, Saldo em Caixa, Saldo em PIX e Saldo Total) e tabela de transações
   - Formatação profissional
 
 #### `transaction_export_xlsx(request)`
@@ -170,11 +170,38 @@ O arquivo `app/views.py` contém todas as views (controllers) da aplicação, or
   - Exporta transações filtradas para Excel
   - Usa openpyxl
   - Inclui todas as colunas relevantes
+  - Inclui a aba "Resumo por Caixa" (uma linha por caixa ativo com Transações, Entradas, Saídas, Saldo em Caixa, Saldo em PIX e Saldo Total)
   - Formatação de cabeçalho
 
 ---
 
-### 4. Views de Categorias
+### 4. Views de Caixas
+
+Todas requerem `@password_changed_required` e `@admin_required`.
+
+#### `cash_register_list(request)`
+- **Rota**: `/cash-registers/`
+- **Funcionalidade**: Lista caixas (com busca por nome) via paginação AJAX; exibe também inativos
+
+#### `cash_register_list_api(request)`
+- **Rota**: `/cash-registers/api/`
+- **Funcionalidade**: API para listagem paginada de caixas, com categorias, datas e status
+
+#### `cash_register_create(request)`
+- **Rota**: `/cash-registers/create/`
+- **Funcionalidade**: Cria novo caixa com nome único e uma ou mais categorias; registra no AccessLog
+
+#### `cash_register_edit(request, pk)`
+- **Rota**: `/cash-registers/<pk>/edit/`
+- **Funcionalidade**: Edita nome e categorias do caixa; registra no AccessLog
+
+#### `cash_register_delete(request, pk)`
+- **Rota**: `/cash-registers/<pk>/delete/`
+- **Funcionalidade**: Ativa/inativa caixa (toggle `is_active`, não exclui); registra no AccessLog
+
+---
+
+### 5. Views de Categorias
 
 Todas requerem `@admin_required`.
 
@@ -196,7 +223,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 5. Views de Igrejas
+### 6. Views de Igrejas
 
 Todas requerem `@admin_required`.
 
@@ -218,7 +245,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 6. Views de Usuários
+### 7. Views de Usuários
 
 Todas requerem `@admin_required`.
 
@@ -263,7 +290,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 7. Views de Campos
+### 8. Views de Campos
 
 Todas requerem `@admin_required`.
 
@@ -287,7 +314,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 8. Views de Pastores
+### 9. Views de Pastores
 
 Todas requerem `@admin_required`.
 
@@ -313,7 +340,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 9. Views de Logs de Acesso
+### 10. Views de Logs de Acesso
 
 #### `access_log_list(request)`
 - **Rota**: `/access-logs/`
@@ -325,7 +352,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 10. Views de Notificações
+### 11. Views de Notificações
 
 Todas requerem `@admin_required`.
 
@@ -372,7 +399,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 11. APIs AJAX
+### 12. APIs AJAX
 
 #### `get_churches(request)`
 - **Rota**: `/api/churches/`
@@ -402,7 +429,7 @@ Todas requerem `@admin_required`.
 
 ---
 
-### 12. Health Check
+### 13. Health Check
 
 #### `health_check(request)`
 - **Rota**: `/health/`
@@ -426,6 +453,16 @@ Todas requerem `@admin_required`.
   - **Tesoureiro**: Apenas suas próprias transações
   - **Supervisor**: Suas transações + transações de tesoureiros e supervisores dos mesmos campos
   - **Outros**: QuerySet vazio
+
+---
+
+### `_cash_register_totals(queryset)`
+- **Localização**: `app/views.py`
+- **Funcionalidade**:
+  - Calcula em tempo real os totais de cada caixa ativo sobre o queryset já filtrado e no escopo de permissão do usuário
+  - Agrega uma única vez por `(category_id, type, is_pix)` e monta os totais em Python (evita N+1)
+  - Retorno: lista de dicts com `id`, `name`, `categories`, `total_transactions`, `total_income`, `total_expense`, `balance`, `balance_pix`, `balance_cash`, `balance_total`
+  - Ordenação: `created_at`, `id`
 
 ---
 
