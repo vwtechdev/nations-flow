@@ -1,0 +1,152 @@
+{% extends 'pages/index.html' %}
+{% load static %}
+
+{% block top_page_btn %}{% include 'includes/top_page_btn.html' %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h6 class="m-0 font-weight-bold text-primary order-1 order-md-1">{{ title }}</h6>
+                <span id="pageInfoMobile" class="small text-muted d-md-none ms-auto order-2">Página 1 de 1</span>
+                <div id="paginationHeader" class="d-flex flex-wrap align-items-center gap-2 justify-content-end order-3 order-md-2 d-none">
+                    <div class="input-group input-group-sm order-1 order-md-1" style="width: auto;">
+                        <span class="input-group-text"><i class="bi bi-list-ul"></i></span>
+                        <select class="form-select per-page-select" aria-label="Itens por página">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                    <span id="pageInfo" class="small text-muted d-none d-md-inline order-2 order-md-3">Página 1 de 1</span>
+                    <ul id="paginationList" class="pagination pagination-sm mb-0 order-3 order-md-4"></ul>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <div class="search-container">
+                            <form method="GET" action="{% url 'cash_register_list' %}">
+                                <div class="form-floating mb-3 search-input-wrapper">
+                                    <input type="search" name="search" value="{{ search_query|default:'' }}" class="form-control" placeholder=" " id="cashRegisterSearch">
+                                    <label for="cashRegisterSearch"><i class="bi bi-search search-icon"></i> Pesquisar</label>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="listPagination" data-api-url="{% url 'cash_register_list_api' %}" data-list-type="cash_register" data-search-id="cashRegisterSearch">
+                    <div class="list-desktop d-none d-md-block">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Carregando...</span></div>
+                            <p class="mt-2 text-muted">Carregando caixas...</p>
+                        </div>
+                    </div>
+                    <div class="list-mobile d-md-none">
+                        <div class="text-center py-4">
+                            <div class="spinner-border" role="status"><span class="visually-hidden">Carregando...</span></div>
+                            <p class="mt-2 text-muted">Carregando caixas...</p>
+                        </div>
+                    </div>
+                    <div class="list-empty-state text-center py-4" style="display:none;">
+                        <i class="bi bi-safe2 display-1 text-muted"></i>
+                        <h5 class="text-muted mt-3">Nenhum caixa encontrado</h5>
+                        <p class="text-muted">Comece criando seu primeiro caixa.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="height: 100px;"></div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-warning" id="deleteModalLabel">
+                    <i class="bi bi-exclamation-triangle"></i> Confirmar Inativação
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">
+                    <strong id="toggleQuestion">Tem certeza que deseja inativar o caixa?</strong>
+                </p>
+                <div class="card border-warning mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title text-warning">
+                            <i class="bi bi-exclamation-triangle"></i> <span id="cashRegisterName"></span>
+                        </h6>
+                        <p class="card-text mb-1"><strong>Nome:</strong> <span id="cashRegisterNameText"></span></p>
+                        <p class="card-text mb-1"><strong>Criado em:</strong> <span id="cashRegisterCreated"></span></p>
+                        <p class="card-text"><strong>Última atualização:</strong> <span id="cashRegisterUpdated"></span></p>
+                    </div>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Atenção:</strong> O registro será ocultado dos cards mas permanecerá no banco de dados.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-file-earmark-x"></i> Cancelar
+                </button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-warning" id="confirmToggleBtn">
+                        <i class="bi bi-file-earmark-x"></i> Confirmar Inativação
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script src="{% static 'js/list_pagination.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const deleteModal = document.getElementById('deleteModal');
+
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.btn-toggle-item');
+        if (!btn || btn.dataset.type !== 'cash_register') return;
+
+        const id = btn.dataset.id;
+        const name = btn.dataset.name;
+        const created = btn.dataset.created;
+        const updated = btn.dataset.updated;
+        const isActive = btn.dataset.active === 'true';
+
+        document.getElementById('cashRegisterName').textContent = name;
+        document.getElementById('cashRegisterNameText').textContent = name;
+        document.getElementById('cashRegisterCreated').textContent = created;
+        document.getElementById('cashRegisterUpdated').textContent = updated;
+        document.getElementById('deleteForm').action = `/cash-registers/${id}/delete/`;
+
+        const toggleBtn = document.getElementById('confirmToggleBtn');
+        const toggleQuestion = document.getElementById('toggleQuestion');
+        if (isActive) {
+            toggleBtn.className = 'btn btn-warning';
+            toggleBtn.innerHTML = '<i class="bi bi-file-earmark-x"></i> Confirmar Inativação';
+            toggleQuestion.innerHTML = '<strong>Tem certeza que deseja inativar o caixa?</strong>';
+        } else {
+            toggleBtn.className = 'btn btn-success';
+            toggleBtn.innerHTML = '<i class="bi bi-file-earmark-check"></i> Reativar';
+            toggleQuestion.innerHTML = '<strong>Tem certeza que deseja reativar o caixa?</strong>';
+        }
+
+        new bootstrap.Modal(deleteModal).show();
+    });
+
+    deleteModal.addEventListener('hidden.bs.modal', function() {
+        setTimeout(() => { if (window.listPagination) window.listPagination.loadData(); }, 300);
+    });
+});
+</script>
+{% endblock %}
