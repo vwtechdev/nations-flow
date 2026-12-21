@@ -242,6 +242,58 @@ class ListPagination {
     // Renderers específicos por tipo de lista
     // =========================================================================
 
+    renderDesktop_cash_register(items) {
+        let html = '<table class="table table-bordered" width="100%" cellspacing="0"><thead><tr><th>Nome</th><th>Categorias</th><th>Data de Criação</th><th>Última Atualização</th><th>Status</th><th class="text-nowrap">Ações</th></tr></thead><tbody>';
+        items.forEach(cr => {
+            const categoriesHtml = cr.categories.length > 0
+                ? cr.categories.map(c => `<span class="badge ${c.is_pix ? 'bg-primary' : 'bg-secondary'} me-1 mb-1">${c.name}${c.is_pix ? ' • PIX' : ''}</span>`).join('')
+                : '<span class="text-muted">-</span>';
+            html += `<tr>
+                <td>${cr.name}</td>
+                <td><div class="d-flex flex-wrap">${categoriesHtml}</div></td>
+                <td>${cr.created_at}</td>
+                <td>${cr.updated_at}</td>
+                <td>${cr.is_active ? '<span class="badge bg-success">Ativo</span>' : '<span class="badge bg-danger">Inativo</span>'}</td>
+                <td class="text-nowrap">
+                    <a href="/cash-registers/${cr.id}/edit/" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+                    ${cr.is_active
+                        ? `<button type="button" class="btn btn-sm btn-outline-warning btn-toggle-item" data-id="${cr.id}" data-name="${cr.name}" data-created="${cr.created_at}" data-updated="${cr.updated_at}" data-type="cash_register" data-active="true" title="Inativar"><i class="bi bi-file-earmark-x"></i></button>`
+                        : `<button type="button" class="btn btn-sm btn-outline-success btn-toggle-item" data-id="${cr.id}" data-name="${cr.name}" data-created="${cr.created_at}" data-updated="${cr.updated_at}" data-type="cash_register" data-active="false" title="Ativar"><i class="bi bi-file-earmark"></i></button>`
+                    }
+                </td></tr>`;
+        });
+        html += '</tbody></table>';
+        return html;
+    }
+
+    renderMobile_cash_register(items) {
+        let html = '<div class="mobile-cards-container">';
+        items.forEach(cr => {
+            const categoriesHtml = cr.categories.length > 0
+                ? cr.categories.map(c => `<span class="mobile-card-badge ${c.is_pix ? 'primary' : 'secondary'}"><i class="bi bi-tag"></i> ${c.name}${c.is_pix ? ' • PIX' : ''}</span>`).join(' ')
+                : '<span class="mobile-card-value text-muted">-</span>';
+            html += `<div class="mobile-card">
+                <div class="mobile-card-header">
+                    <div class="mobile-card-row"><span class="mobile-card-label">Nome:</span><span class="mobile-card-value">${cr.name}</span></div>
+                    <div class="mobile-card-row"><span class="mobile-card-label">Status:</span><span class="mobile-card-badge ${cr.is_active ? 'success' : 'danger'}">${cr.is_active ? 'Ativo' : 'Inativo'}</span></div>
+                </div>
+                <div class="mobile-card-body">
+                    <div class="mobile-card-row"><span class="mobile-card-label">Categorias:</span><div class="mobile-card-fields">${categoriesHtml}</div></div>
+                    <div class="mobile-card-row"><span class="mobile-card-label">Criado em:</span><span class="mobile-card-value">${cr.created_at}</span></div>
+                    <div class="mobile-card-row"><span class="mobile-card-label">Atualizado em:</span><span class="mobile-card-value">${cr.updated_at}</span></div>
+                </div>
+                <div class="mobile-card-footer">
+                    <a href="/cash-registers/${cr.id}/edit/" class="mobile-card-btn btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i> Editar</a>
+                    ${cr.is_active
+                        ? `<button type="button" class="mobile-card-btn btn-outline-warning btn-toggle-item" data-id="${cr.id}" data-name="${cr.name}" data-created="${cr.created_at}" data-updated="${cr.updated_at}" data-type="cash_register" data-active="true" title="Inativar"><i class="bi bi-file-earmark-x"></i> Inativar</button>`
+                        : `<button type="button" class="mobile-card-btn btn-outline-success btn-toggle-item" data-id="${cr.id}" data-name="${cr.name}" data-created="${cr.created_at}" data-updated="${cr.updated_at}" data-type="cash_register" data-active="false" title="Ativar"><i class="bi bi-file-earmark"></i> Ativar</button>`
+                    }
+                </div></div>`;
+        });
+        html += '</div>';
+        return html;
+    }
+
     renderDesktop_category(items) {
         let html = '<table class="table table-bordered" width="100%" cellspacing="0"><thead><tr><th>Nome</th><th>PIX</th><th>Comprovante Obrigatório</th><th>Data de Criação</th><th>Última Atualização</th><th>Status</th><th class="text-nowrap">Ações</th></tr></thead><tbody>';
         items.forEach(c => {
