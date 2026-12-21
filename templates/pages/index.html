@@ -111,6 +111,11 @@
                 </li>
                 {% if user.is_admin %}
                     <li class="navigation-drawer-item">
+                        <a class="navigation-drawer-link" href="{% url 'cash_register_list' %}" title="Caixas">
+                            <i class="bi bi-safe2"></i> <span>Caixas</span>
+                        </a>
+                    </li>
+                    <li class="navigation-drawer-item">
                         <a class="navigation-drawer-link" href="{% url 'category_list' %}" title="Categorias">
                             <i class="bi bi-tags"></i> <span>Categorias</span>
                         </a>
@@ -179,6 +184,11 @@
                     </a>
                 </li>
                 {% if user.is_admin %}
+                    <li class="sidebar-item">
+                        <a class="sidebar-link" href="{% url 'cash_register_list' %}" title="Caixas">
+                            <i class="bi bi-safe2"></i> <span>Caixas</span>
+                        </a>
+                    </li>
                     <li class="sidebar-item">
                         <a class="sidebar-link" href="{% url 'category_list' %}" title="Categorias">
                             <i class="bi bi-tags"></i> <span>Categorias</span>
@@ -304,6 +314,16 @@
                             </div>
                         </a>
                         
+                        <a href="{% url 'cash_register_create' %}" class="bottom-sheet-action">
+                            <div class="action-icon">
+                                <i class="bi bi-safe2"></i>
+                            </div>
+                            <div class="action-content">
+                                <span class="action-title">Novo Caixa</span>
+                                <span class="action-subtitle">Agrupar categorias por caixa</span>
+                            </div>
+                        </a>
+
                         <a href="{% url 'category_create' %}" class="bottom-sheet-action">
                             <div class="action-icon">
                                 <i class="bi bi-tags"></i>
