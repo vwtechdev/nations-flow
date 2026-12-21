@@ -79,6 +79,7 @@ nations-flow/
 
 ### 2. Dashboard
 - Visão geral das finanças
+- Cards de totais por caixa ativo (Transações, Entradas, Saídas, Saldo em Caixa, Saldo em PIX, Saldo Total), respeitando os filtros aplicados
 - Saldos separados em Caixa e PIX (categorias marcadas como PIX)
 - Gráficos por categoria, campo e igreja
 - Análise mensal de entradas e saídas
@@ -90,6 +91,7 @@ nations-flow/
 - **Igrejas**: Unidades locais vinculadas a campos, com contrato (upload)
 - **Pastores**: Responsáveis pelas igrejas, com contrato (upload) e histórico por igreja
 - **Categorias**: Classificação das transações, com flags de comprovante obrigatório e PIX
+- **Caixas**: Agrupamento de uma ou mais categorias com totais calculados em tempo real (cadastro/edição/inativação apenas por admin)
 
 ### 4. Sistema de Usuários
 - Três níveis de acesso: Admin, Tesoureiro, Supervisor
@@ -105,6 +107,7 @@ nations-flow/
 ### 6. Exportação
 - Relatórios em PDF com formatação profissional
 - Exportação para Excel (XLSX)
+- Inclusão do resumo por caixa (PDF e aba própria no XLSX)
 - Aplicação de filtros nas exportações
 
 ## Próximos Passos
