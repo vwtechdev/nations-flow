@@ -354,116 +354,8 @@
         </div>
         <p class="mt-2 text-muted">Carregando Dashboard...</p>
     </div>
-<div class="row">
-    <!-- Cards de Estatísticas -->
-    <div class="col-lg-16 col-md-6 col-6 mb-4">
-        <div class="card dashboard-card shadow h-100 py-2" style="border-left: 4px solid #673ab7;">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #673ab7;">
-                            Transações
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800"><span id="totalTransactionsValue">0</span></div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="bi bi-list-ul fa-2x" style="color: #673ab7;"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-16 col-md-6 col-6 mb-4">
-        <div class="card dashboard-card shadow h-100 py-2" style="border-left: 4px solid #28a745;">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #28a745;">
-                            Entradas
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold" style="color: #28a745;">R$ <span id="totalIncomeValue">0,00</span></div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="bi bi-arrow-up-circle fa-2x" style="color: #28a745;"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-16 col-md-6 col-6 mb-4">
-        <div class="card dashboard-card shadow h-100 py-2" style="border-left: 4px solid #ff6b6b;">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #ff6b6b;">
-                            Saídas
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold" style="color: #ff6b6b;">R$ <span id="totalExpenseValue">0,00</span></div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="bi bi-arrow-down-circle fa-2x" style="color: #ff6b6b;"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-16 col-md-6 col-6 mb-4">
-        <div class="card dashboard-card shadow h-100 py-2" style="border-left: 4px solid #28a745;">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #28a745;">
-                            Saldo em Caixa
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold" style="color: #28a745;">R$ <span id="balanceCashValue">0,00</span></div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="bi bi-cash-coin fa-2x" style="color: #28a745;"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-16 col-md-6 col-6 mb-4">
-        <div class="card dashboard-card shadow h-100 py-2" style="border-left: 4px solid #673ab7;">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #673ab7;">
-                            Saldo em PIX
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold" style="color: #673ab7;">R$ <span id="balancePixValue">0,00</span></div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="bi bi-qr-code-scan fa-2x" style="color: #673ab7;"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-16 col-md-6 col-6 mb-4">
-        <div class="card dashboard-card shadow h-100 py-2" style="border-left: 4px solid #4e73df;">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #4e73df;">
-                            Saldo Total
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold" style="color: #4e73df;">R$ <span id="balanceTotalValue">0,00</span></div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="bi bi-wallet-fill fa-2x" style="color: #4e73df;"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- Cards de Caixas -->
+{% include 'includes/cash_register_cards.html' %}
 
 <!-- Gráfico de Linhas - Entradas e Saídas -->
 <div class="row">
@@ -528,11 +420,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (typeof Chart === 'undefined') {
         return;
     }
-    // Funções utilitárias
-    function toCurrencyBR(value) {
-        return Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
     function getCsrfToken() {
         const meta = document.querySelector('meta[name="csrf-token"]');
         return meta ? meta.getAttribute('content') : '';
@@ -604,19 +491,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         if (!resp.ok) throw new Error('Erro ao carregar resumo do dashboard');
         const data = await resp.json();
-        const totals = data.totals || {};
-        const elTx = document.getElementById('totalTransactionsValue');
-        const elIn = document.getElementById('totalIncomeValue');
-        const elEx = document.getElementById('totalExpenseValue');
-        const elBaCash = document.getElementById('balanceCashValue');
-        const elBaPix = document.getElementById('balancePixValue');
-        const elBaTotal = document.getElementById('balanceTotalValue');
-        if (elTx) elTx.textContent = Number(totals.total_transactions || 0).toLocaleString('pt-BR');
-        if (elIn) elIn.textContent = toCurrencyBR(totals.total_income || 0);
-        if (elEx) elEx.textContent = toCurrencyBR(totals.total_expense || 0);
-        if (elBaCash) elBaCash.textContent = toCurrencyBR(totals.balance_cash || 0);
-        if (elBaPix) elBaPix.textContent = toCurrencyBR(totals.balance_pix || 0);
-        if (elBaTotal) elBaTotal.textContent = toCurrencyBR(totals.balance_total ?? ((totals.balance_cash || 0) + (totals.balance_pix || 0)));
+        if (window.updateCashRegisterCards) {
+            window.updateCashRegisterCards(data.cash_registers || []);
+        }
 
         const monthlyData = data.monthly_data || [];
         const monthlyCtx = document.getElementById('monthlyChart');
