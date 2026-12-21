@@ -34,6 +34,16 @@ urlpatterns = [
     path('transactions/export-xlsx/', views.transaction_export_xlsx,
          name='transaction_export_xlsx'),
 
+    # Caixas
+    path('cash-registers/', views.cash_register_list, name='cash_register_list'),
+    path('cash-registers/api/', views.cash_register_list_api,
+         name='cash_register_list_api'),
+    path('cash-registers/create/', views.cash_register_create, name='cash_register_create'),
+    path('cash-registers/<int:pk>/edit/', views.cash_register_edit,
+         name='cash_register_edit'),
+    path('cash-registers/<int:pk>/delete/', views.cash_register_delete,
+         name='cash_register_delete'),
+
     # Categorias
     path('categories/', views.category_list, name='category_list'),
     path('categories/api/', views.category_list_api, name='category_list_api'),
