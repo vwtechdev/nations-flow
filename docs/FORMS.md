@@ -130,7 +130,28 @@ Validações de senha forte:
 
 ---
 
-### 6. TransactionForm
+### 6. CashRegisterForm
+
+**Modelo**: `CashRegister`
+
+**Campos:**
+- `name` (TextInput): Nome do caixa (único)
+- `categories` (CheckboxSelectMultiple): Categorias vinculadas (1+)
+
+**Widgets:**
+- `name`: `TextInput` com classe `form-control` e `placeholder=" "`
+- `categories`: `CategoryCheckboxSelect` (subclasse de `CheckboxSelectMultiple` que adiciona badge "PIX" nas categorias com `is_pix=True`)
+
+**Validações:**
+- `clean_name()`: impede nome duplicado (comparação case-insensitive, ignorando o próprio registro na edição)
+- `clean_categories()`: exige pelo menos uma categoria selecionada
+
+**Queryset de categorias:**
+- Por padrão apenas categorias ativas; na edição mantém também as categorias inativas já vinculadas ao caixa
+
+---
+
+### 7. TransactionForm
 
 **Modelo**: `Transaction`
 
@@ -205,7 +226,7 @@ Validações de senha forte:
 
 ---
 
-### 7. EmailAuthenticationForm
+### 8. EmailAuthenticationForm
 
 **Herda de**: `AuthenticationForm`
 
@@ -229,7 +250,7 @@ Validações de senha forte:
 
 ---
 
-### 8. ShepherdForm
+### 9. ShepherdForm
 
 **Modelo**: `Shepherd`
 
@@ -245,7 +266,7 @@ Validações de senha forte:
 
 ---
 
-### 9. NotificationForm
+### 10. NotificationForm
 
 **Modelo**: `Notification`
 
@@ -311,6 +332,25 @@ Validações de senha forte:
       <!-- Checkboxes para cada campo -->
     </tbody>
   </table>
+</div>
+```
+
+---
+
+### CategoryCheckboxSelect
+
+**Uso**: Campo `categories` em `CashRegisterForm`
+
+**Funcionalidade:**
+- Subclasse de `CheckboxSelectMultiple` para seleção múltipla de categorias
+- Sobrescreve `create_option()` para incluir o badge `PIX` no rótulo das categorias com `is_pix=True`
+- Mantém o estado de seleção padrão do Django
+
+**HTML Gerado:**
+```html
+<div class="form-check">
+  <input type="checkbox" name="categories" value="1" class="form-check-input" id="id_categories_0">
+  <label class="form-check-label" for="id_categories_0">Dízimos <span class="badge bg-primary ms-1">PIX</span></label>
 </div>
 ```
 
