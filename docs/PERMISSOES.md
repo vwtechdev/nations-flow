@@ -13,7 +13,7 @@ O Nations Flow implementa um sistema de permissões baseado em **roles (funçõe
 - Pode gerenciar todos os recursos
 - Acesso ao dashboard
 - Pode criar, editar e excluir qualquer transação
-- Pode gerenciar usuários, campos, igrejas, pastores e categorias
+- Pode gerenciar usuários, campos, igrejas, pastores, categorias e caixas
 - Acesso a logs de acesso
 - Pode criar lembretes em transações
 
@@ -22,7 +22,7 @@ O Nations Flow implementa um sistema de permissões baseado em **roles (funçõe
 - Sim: Todas as transações (criar, editar, excluir, visualizar)
 - Sim: Conferência de caixa (marcar/desmarcar transações como conferidas em lote)
 - Sim: Gerenciar usuários (criar, editar, desativar, reativar, resetar senha)
-- Sim: Gerenciar campos, igrejas, pastores, categorias
+- Sim: Gerenciar campos, igrejas, pastores, categorias e caixas (criar, editar, inativar/reativar)
 - Sim: Visualizar logs de acesso
 - Sim: Criar notificações
 - Sim: Exportar relatórios (PDF, Excel)
@@ -81,7 +81,8 @@ def _can_manage_user(request_user, target, action):
 - Não: Excluir transações
 - Não: Conferência de caixa (badge Conferido/Pendente visível só para leitura)
 - Sim: Exportar relatórios (apenas suas transações)
-- Não: Gerenciar usuários, campos, igrejas, pastores, categorias
+- Sim: Visualizar cards por caixa (totais restritos às suas próprias transações permitidas)
+- Não: Gerenciar usuários, campos, igrejas, pastores, categorias ou caixas
 - Não: Logs de acesso
 - Não: Notificações
 - Sim: Filtros limitados (sem filtro por usuário)
@@ -113,7 +114,8 @@ def _can_manage_user(request_user, target, action):
 - Não: Excluir transações
 - Não: Conferência de caixa (badge Conferido/Pendente visível só para leitura)
 - Sim: Exportar relatórios (suas transações + tesoureiros e supervisores dos mesmos campos)
-- Não: Gerenciar usuários, campos, igrejas, pastores, categorias
+- Sim: Visualizar cards por caixa (totais restritos às transações permitidas pelo escopo do supervisor)
+- Não: Gerenciar usuários, campos, igrejas, pastores, categorias ou caixas
 - Não: Logs de acesso
 - Não: Notificações
 - Sim: Filtros limitados (pode filtrar por usuário: ele mesmo, tesoureiros ou supervisores dos mesmos campos)
@@ -299,6 +301,7 @@ def get_transactions_for_user(user):
 - API de transações
 - Exportação de relatórios
 - Dashboard (para supervisores)
+- Cards por caixa (os totais de cada caixa usam o queryset já filtrado por esta função)
 
 ---
 
