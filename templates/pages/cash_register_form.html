@@ -1,0 +1,94 @@
+{% extends 'pages/index.html' %}
+{% load static %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/transaction_form.css' %}" />
+<link rel="stylesheet" href="{% static 'css/hide_fab.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-md-10">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">{{ title }}</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-3" role="alert">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Informação:</strong> Os totais do caixa (Transações, Entradas, Saídas, Saldos) são calculados automaticamente com base nas transações das categorias selecionadas.
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="form-floating mb-3">
+                                {{ form.name }}
+                                <label for="{{ form.name.id_for_label }}">
+                                    <i class="bi bi-safe2"></i> {{ form.name.label }}
+                                </label>
+                                {% if form.name.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.name.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold" for="{{ form.categories.id_for_label }}">
+                                    <i class="bi bi-tags"></i> {{ form.categories.label }}
+                                </label>
+                                <div class="border rounded p-3 cash-register-categories">
+                                    {% if form.categories %}
+                                        {% for checkbox in form.categories %}
+                                        <div class="form-check mb-2">
+                                            {{ checkbox.tag }}
+                                            <label class="form-check-label" for="{{ checkbox.id_for_label }}">
+                                                {{ checkbox.choice_label }}
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <p class="text-muted mb-0">Nenhuma categoria ativa cadastrada.</p>
+                                    {% endif %}
+                                </div>
+                                <small class="form-text text-muted d-block mt-1">
+                                    Selecione uma ou mais categorias. Categorias marcadas com PIX compõem o Saldo em PIX.
+                                </small>
+                                {% if form.categories.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.categories.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <button type="submit" class="btn btn-primary btn-sm" style="width: 120px;">
+                            <i class="bi bi-check-circle"></i> Salvar
+                        </button>
+                        <a href="{% url 'cash_register_list' %}" class="btn btn-secondary btn-sm" style="width: 120px;">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Espaçamento para o botão flutuante -->
+<div style="height: 100px;"></div>
+
+{% endblock %}
