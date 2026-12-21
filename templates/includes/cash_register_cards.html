@@ -7,11 +7,6 @@
                 <h6 class="m-0 font-weight-bold text-primary">
                     <i class="bi bi-safe2"></i> {{ cash_register.name }}
                 </h6>
-                <div class="d-flex flex-wrap gap-1">
-                    {% for category in cash_register.categories %}
-                    <span class="badge {% if category.is_pix %}bg-primary{% else %}bg-secondary{% endif %}">{{ category.name }}</span>
-                    {% endfor %}
-                </div>
             </div>
             <div class="card-body py-3">
                 <ul class="list-unstyled mb-0 cash-register-metrics">
