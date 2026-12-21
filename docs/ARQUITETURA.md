@@ -109,6 +109,9 @@ Field (Campo)
        └── Transaction (Transação)
             ├── Category (Categoria)
             └── User (Usuário)
+
+Category (Categoria)
+  └── CashRegister (Caixa) — Many-to-Many
 ```
 
 ### Relacionamentos Principais
@@ -116,6 +119,7 @@ Field (Campo)
 - **Field ↔ Church**: One-to-Many
 - **Church ↔ Transaction**: One-to-Many
 - **Category ↔ Transaction**: One-to-Many
+- **Category ↔ CashRegister**: Many-to-Many
 - **User ↔ Transaction**: One-to-Many
 - **User ↔ Field**: Many-to-Many
 - **Shepherd ↔ Church**: One-to-Many
@@ -250,6 +254,7 @@ Field (Campo)
 - Exclusão de transação apaga o comprovante do disco (signal `pre_delete`); troca de arquivo na edição apaga o antigo (signals `pre_save`)
 - Exclusões de igreja/pastor/categoria/campo são inativação (`is_active`), sem apagar arquivos
 
-### Saldo Caixa/PIX e Conferência
-- `Category.is_pix`: transações dessas categorias compõem o saldo PIX; demais, o saldo em caixa (`balance_cash`/`balance_pix` no dashboard, lista, APIs e PDF)
+### Saldo Caixa/PIX, Caixas e Conferência
+- `Category.is_pix`: transações dessas categorias compõem o saldo PIX; demais, o saldo em caixa
+- `CashRegister`: agrupa categorias (M2M) e expõe cards com totais calculados em tempo real via `_cash_register_totals()` no dashboard e na lista de transações (e resumo em PDF/XLSX); transações de categorias fora de todos os caixas não entram nos cards
 - `Transaction.is_checked`: conferência de caixa em lote só por admin (`POST /transactions/bulk-check/`), com filtro `?checked=` e badge Conferido/Pendente
