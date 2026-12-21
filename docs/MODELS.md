@@ -141,7 +141,37 @@ Categoriza as transações financeiras.
 
 ---
 
-### 6. Transaction (Transação)
+### 6. CashRegister (Caixa)
+
+Agrupa categorias para calcular os totais financeiros por caixa. Os valores são calculados em tempo real (não persistidos), respeitando os filtros aplicados e o escopo de permissão do usuário.
+
+**Campos:**
+- `name` (CharField, max_length=100, unique=True): Nome do caixa (não pode repetir)
+- `categories` (ManyToManyField → Category, related_name='cash_registers'): Categorias vinculadas (pelo menos 1 no formulário)
+- `is_active` (BooleanField, default=True): Registro ativo (soft delete)
+- `created_at` (DateTimeField, auto_now_add): Data de criação
+- `updated_at` (DateTimeField, auto_now): Última atualização
+- `created_by` / `updated_by` (ForeignKey → User, nullable): Auditoria
+
+**Relacionamentos:**
+- Many-to-Many com `Category` (uma categoria pode estar em vários caixas; um caixa tem 1+ categorias)
+
+**Totais calculados** (helper `_cash_register_totals(queryset)` em `app/views.py`):
+- `total_transactions`, `total_income`, `total_expense`, `balance_pix`, `balance_cash`, `balance_total`
+- Considera apenas transações cujas categorias pertencem ao caixa
+- Categoria presente em vários caixas é contabilizada em todos
+- Transações de categorias fora de qualquer caixa não entram em nenhum card
+- Caixas inativos não aparecem nos cards (apenas na lista de gestão)
+- Ordem dos cards: `created_at`, depois `id`
+
+**Métodos:**
+- `__str__()`: Retorna o nome do caixa
+
+**Ordenação:** `-is_active`, `created_at`, `id`
+
+---
+
+### 7. Transaction (Transação)
 
 Registra entradas e saídas financeiras.
 
@@ -184,7 +214,7 @@ Registra entradas e saídas financeiras.
 
 ---
 
-### 7. AccessLog (Log de Auditoria)
+### 8. AccessLog (Log de Auditoria)
 
 Registra logins, logouts e ações (criação, edição, exclusão, conferência).
 
@@ -212,7 +242,7 @@ Registra logins, logouts e ações (criação, edição, exclusão, conferência
 
 ---
 
-### 8. Notification (Notificação)
+### 9. Notification (Notificação)
 
 Sistema de notificações e lembretes.
 
@@ -250,7 +280,7 @@ Sistema de notificações e lembretes.
 
 ---
 
-### 9. ShepherdHistory (Histórico de Pastor)
+### 10. ShepherdHistory (Histórico de Pastor)
 
 Registra as trocas de pastor responsável por igreja (criado automaticamente ao cadastrar igreja e ao trocar o pastor na edição).
 
@@ -282,6 +312,9 @@ Field
   │     │     └── User (One)
   │     ├── Shepherd (One)
   │     └── ShepherdHistory (Many)
+
+Category
+  └── CashRegister (Many-to-Many)
 
 User
   ├── Transaction (Many)
@@ -334,6 +367,7 @@ Shepherd
 9. `0009_enable_unaccent.py`: Habilita extensão PostgreSQL `unaccent` para busca case/acento-insensível (no-op em SQLite)
 10. `0010_category_is_pix.py`: Adição do campo `is_pix` (BooleanField) à Category
 11. `0011_transaction_is_checked.py`: Adição do campo `is_checked` (BooleanField) à Transaction
+12. `0012_cashregister.py`: Criação do modelo `CashRegister` (name único + M2M categories)
 
 ### Comandos de Migração
 ```bash
