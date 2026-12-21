@@ -28,10 +28,11 @@ from reportlab.lib.units import inch
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .decorators import admin_or_treasurer_required, admin_required, password_changed_required
-from .forms import (CategoryForm, ChangePasswordForm, ChurchForm, EmailAuthenticationForm,
-                    FieldForm, NotificationForm, ShepherdForm, TransactionForm, UserForm)
-from .models import (AccessLog, Category, Church, Field, Notification, Shepherd, ShepherdHistory,
-                     Transaction, User, log_action)
+from .forms import (CashRegisterForm, CategoryForm, ChangePasswordForm, ChurchForm,
+                    EmailAuthenticationForm, FieldForm, NotificationForm, ShepherdForm,
+                    TransactionForm, UserForm)
+from .models import (AccessLog, CashRegister, Category, Church, Field, Notification, Shepherd,
+                     ShepherdHistory, Transaction, User, log_action)
 from .search import search_q
 
 
@@ -408,18 +409,8 @@ def index(request):
         filtered_transactions = filter_transactions_by_selected_users(
             filtered_transactions, request, selected_users)
 
-    # Calcular totais
-    total_transactions = filtered_transactions.count()
-    total_income = filtered_transactions.filter(
-        type='income').aggregate(total=Sum('value'))['total'] or 0
-    total_expense = filtered_transactions.filter(
-        type='expense').aggregate(total=Sum('value'))['total'] or 0
-    balance = total_income - total_expense
-
-    # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
-    balance_pix = _calc_balance_pix(filtered_transactions)
-    balance_cash = float(balance) - balance_pix
-    balance_total = float(balance_cash) + float(balance_pix)
+    # Totais por caixa (respeitam os filtros aplicados)
+    cash_register_totals = _cash_register_totals(filtered_transactions)
 
     # Dados para o gráfico por categoria
     categories_data = []
@@ -627,13 +618,7 @@ def index(request):
 
     # Adicionar dados ao contexto
     context.update({
-        'total_transactions': total_transactions,
-        'total_income': total_income,
-        'total_expense': total_expense,
-        'balance': balance,
-        'balance_cash': balance_cash,
-        'balance_pix': balance_pix,
-        'balance_total': balance_total,
+        'cash_register_totals': cash_register_totals,
         'categories_data': categories_data,
         'churches_data': churches_data,
         'churches_individual_data': churches_individual_data,
@@ -759,16 +744,8 @@ def transaction_list(request):
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
 
-    # Calcular totais
-    total_transactions = transactions.count()
-    total_income = transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-    total_expense = transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
-    balance = total_income - total_expense
-
-    # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
-    balance_pix = _calc_balance_pix(transactions)
-    balance_cash = float(balance) - balance_pix
-    balance_total = float(balance_cash) + float(balance_pix)
+    # Totais por caixa (respeitam os filtros aplicados)
+    cash_register_totals = _cash_register_totals(transactions)
 
     # Preparar dados para os filtros
     if request.user.is_admin():
@@ -888,13 +865,7 @@ def transaction_list(request):
         'selected_churches': selected_churches,
         'selected_shepherds': selected_shepherds,
         'selected_users': selected_users,
-        'total_transactions': total_transactions,
-        'total_income': total_income,
-        'total_expense': total_expense,
-        'balance': balance,
-        'balance_cash': balance_cash,
-        'balance_pix': balance_pix,
-        'balance_total': balance_total,
+        'cash_register_totals': cash_register_totals,
         'user': request.user,
         'active_filters': active_filters,
     }
@@ -1010,16 +981,9 @@ def transaction_list_api(request):
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
 
-    # Calcular totais
+    # Totais por caixa (queryset filtrado completo, antes da paginação)
     total_transactions = transactions.count()
-    total_income = transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-    total_expense = transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
-    balance = total_income - total_expense
-
-    # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
-    balance_pix = _calc_balance_pix(transactions)
-    balance_cash = float(balance) - balance_pix
-    balance_total = float(balance_cash) + float(balance_pix)
+    cash_register_totals = _cash_register_totals(transactions)
 
     # Paginação
     page = int(request.GET.get('page', 1))
@@ -1080,15 +1044,7 @@ def transaction_list_api(request):
             'next_page': page + 1 if page < total_pages else None,
             'sort': sort,
         },
-        'totals': {
-            'total_transactions': total_transactions,
-            'total_income': float(total_income),
-            'total_expense': float(total_expense),
-            'balance': float(balance),
-            'balance_cash': float(balance_cash),
-            'balance_pix': float(balance_pix),
-            'balance_total': float(balance_total),
-        }
+        'cash_registers': cash_register_totals,
     })
 
 
@@ -1227,16 +1183,8 @@ def transaction_summary_api(request):
         # Retornar erro ao invés de quebrar
         return JsonResponse({'error': f'Erro ao processar filtros: {str(e)}'}, status=500)
 
-    # Totais
-    total_transactions = filtered.count()
-    total_income = filtered.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-    total_expense = filtered.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
-    balance = float(total_income) - float(total_expense)
-
-    # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
-    balance_pix = _calc_balance_pix(filtered)
-    balance_cash = float(balance) - balance_pix
-    balance_total = float(balance_cash) + float(balance_pix)
+    # Totais por caixa (respeitam os filtros aplicados)
+    cash_register_totals = _cash_register_totals(filtered)
 
     # Por categoria
     categories_qs = Category.objects.all()
@@ -1376,15 +1324,7 @@ def transaction_summary_api(request):
         })
 
     return JsonResponse({
-        'totals': {
-            'total_transactions': total_transactions,
-            'total_income': float(total_income),
-            'total_expense': float(total_expense),
-            'balance': balance,
-            'balance_cash': float(balance_cash),
-            'balance_pix': float(balance_pix),
-            'balance_total': float(balance_total),
-        },
+        'cash_registers': cash_register_totals,
         'categories_data': categories_data,
         'churches_data': churches_data,
         'churches_individual_data': churches_individual_data,
@@ -1801,6 +1741,124 @@ def category_delete(request, pk):
     }
 
     return render(request, 'pages/category_confirm_delete.html', context)
+
+
+# Views de Caixas (apenas admin)
+
+@password_changed_required
+@admin_required
+def cash_register_list(request):
+    """Lista de caixas"""
+    cash_registers = CashRegister.objects.prefetch_related('categories').order_by(
+        '-is_active', 'created_at', 'id')
+
+    search_query = request.GET.get('search', '').strip()
+    if search_query:
+        cash_registers = cash_registers.filter(search_q(search_query, 'name'))
+
+    context = {
+        'title': 'Caixas',
+        'cash_registers': cash_registers,
+        'search_query': search_query,
+    }
+
+    return render(request, 'pages/cash_register_list.html', context)
+
+
+@password_changed_required
+@admin_required
+def cash_register_list_api(request):
+    """API para listar caixas com paginação AJAX"""
+    cash_registers = CashRegister.objects.prefetch_related('categories').order_by(
+        '-is_active', 'created_at', 'id')
+    search = request.GET.get('search', '').strip()
+    if search:
+        cash_registers = cash_registers.filter(search_q(search, 'name'))
+    page_items, pagination = _paginate_queryset(request, cash_registers)
+    items_data = [{
+        'id': cash_register.pk,
+        'name': cash_register.name,
+        'categories': [
+            {'id': category.pk, 'name': category.name, 'is_pix': category.is_pix}
+            for category in cash_register.categories.all()
+        ],
+        'created_at': cash_register.created_at.strftime('%d/%m/%Y %H:%M'),
+        'updated_at': cash_register.updated_at.strftime('%d/%m/%Y %H:%M'),
+        'is_active': cash_register.is_active,
+    } for cash_register in page_items]
+    return JsonResponse({'items': items_data, 'pagination': pagination})
+
+
+@password_changed_required
+@admin_required
+def cash_register_create(request):
+    """Criar novo caixa"""
+    if request.method == 'POST':
+        form = CashRegisterForm(request.POST)
+        if form.is_valid():
+            cash_register = form.save()
+            log_action(request.user, 'create', cash_register,
+                       f'Criou caixa {cash_register.name}', request)
+            messages.success(request, 'Caixa criado com sucesso!')
+            return redirect('cash_register_list')
+    else:
+        form = CashRegisterForm()
+
+    context = {
+        'title': 'Novo Caixa',
+        'form': form,
+    }
+
+    return render(request, 'pages/cash_register_form.html', context)
+
+
+@password_changed_required
+@admin_required
+def cash_register_edit(request, pk):
+    """Editar caixa"""
+    cash_register = get_object_or_404(CashRegister, pk=pk)
+
+    if request.method == 'POST':
+        form = CashRegisterForm(request.POST, instance=cash_register)
+        if form.is_valid():
+            form.save()
+            log_action(request.user, 'update', cash_register,
+                       f'Editou caixa {cash_register.name}', request)
+            messages.success(request, 'Caixa atualizado com sucesso!')
+            return redirect('cash_register_list')
+    else:
+        form = CashRegisterForm(instance=cash_register)
+
+    context = {
+        'title': 'Editar Caixa',
+        'form': form,
+        'cash_register': cash_register,
+    }
+
+    return render(request, 'pages/cash_register_form.html', context)
+
+
+@password_changed_required
+@admin_required
+def cash_register_delete(request, pk):
+    """Ativar/Inativar caixa"""
+    cash_register = get_object_or_404(CashRegister, pk=pk)
+
+    if request.method == 'POST':
+        cash_register.is_active = not cash_register.is_active
+        cash_register.save()
+        status = 'ativado' if cash_register.is_active else 'inativado'
+        log_action(request.user, 'update', cash_register,
+                   f'{status.capitalize()} caixa {cash_register.name}', request)
+        messages.success(request, f'Caixa {status} com sucesso!')
+        return redirect('cash_register_list')
+
+    context = {
+        'title': 'Inativar Caixa' if cash_register.is_active else 'Ativar Caixa',
+        'cash_register': cash_register,
+    }
+
+    return render(request, 'pages/cash_register_confirm_delete.html', context)
 
 # Views de Igrejas (apenas admin)
 
@@ -2350,6 +2408,9 @@ def transaction_export_pdf(request):
     balance_pix = _calc_balance_pix(transactions)
     balance_cash = float(balance) - balance_pix
 
+    # Totais por caixa (respeitam filtros e escopo de permissão)
+    cash_register_totals = _cash_register_totals(transactions)
+
     # Criar o PDF
     response = HttpResponse(content_type='application/pdf')
     # Formatar nome do arquivo no formato brasileiro (dia-mes-ano)
@@ -2520,7 +2581,59 @@ def transaction_export_pdf(request):
     for info in report_info:
         elements.append(Paragraph(info, subtitle_style))
 
-    elements.append(Spacer(1, 15))
+    elements.append(Spacer(1, 10))
+
+    # Resumo por caixa (mesmos filtros e escopo das transações exportadas)
+    def _format_currency(value):
+        return f"R$ {value:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+    if cash_register_totals:
+        elements.append(Paragraph("Resumo por Caixa", subtitle_style))
+        summary_cell_style = ParagraphStyle(
+            'SummaryCellStyle', parent=styles['Normal'], fontSize=7, leading=9,
+            alignment=TA_LEFT)
+        summary_value_style = ParagraphStyle(
+            'SummaryValueStyle', parent=styles['Normal'], fontSize=7, leading=9,
+            alignment=TA_RIGHT)
+        summary_data = [[
+            'Caixa', 'Transações', 'Entradas', 'Saídas',
+            'Saldo em Caixa', 'Saldo em PIX', 'Saldo Total',
+        ]]
+        for cash_register in cash_register_totals:
+            summary_data.append([
+                Paragraph(cash_register['name'], summary_cell_style),
+                Paragraph(str(cash_register['total_transactions']), summary_value_style),
+                Paragraph(
+                    _format_currency(cash_register['total_income']), summary_value_style),
+                Paragraph(
+                    _format_currency(cash_register['total_expense']), summary_value_style),
+                Paragraph(
+                    _format_currency(cash_register['balance_cash']), summary_value_style),
+                Paragraph(
+                    _format_currency(cash_register['balance_pix']), summary_value_style),
+                Paragraph(
+                    _format_currency(cash_register['balance_total']), summary_value_style),
+            ])
+
+        summary_table = Table(
+            summary_data,
+            colWidths=[1.3*inch, 0.7*inch, 0.85*inch, 0.85*inch,
+                       0.95*inch, 0.9*inch, 0.9*inch],
+        )
+        summary_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#673ab7')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 7),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+            ('TOPPADDING', (0, 0), (-1, -1), 3),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+        ]))
+        elements.append(summary_table)
+        elements.append(Spacer(1, 15))
 
     # Cabeçalho da tabela com todas as colunas solicitadas
     headers = ['Data', 'Tipo', 'Categoria', 'Campo',
@@ -2799,6 +2912,37 @@ def transaction_export_xlsx(request):
     column_widths = [8, 12, 20, 10, 15, 25, 20, 20, 30, 20, 20]
     for i, width in enumerate(column_widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = width
+
+    # Aba de resumo por caixa (mesmos filtros e escopo das transações exportadas)
+    ws_summary = wb.create_sheet("Resumo por Caixa")
+    summary_headers = [
+        "Caixa", "Transações", "Entradas", "Saídas",
+        "Saldo em Caixa", "Saldo em PIX", "Saldo Total",
+    ]
+    ws_summary.append(summary_headers)
+    for cell in ws_summary[1]:
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = Alignment(horizontal="center")
+
+    for cash_register in _cash_register_totals(filtered_transactions):
+        ws_summary.append([
+            cash_register['name'],
+            cash_register['total_transactions'],
+            cash_register['total_income'],
+            cash_register['total_expense'],
+            cash_register['balance_cash'],
+            cash_register['balance_pix'],
+            cash_register['balance_total'],
+        ])
+
+    for row in ws_summary.iter_rows(min_row=2, min_col=3, max_col=7):
+        for cell in row:
+            cell.number_format = 'R$ #,##0.00'
+
+    summary_widths = [30, 12, 16, 16, 18, 18, 18]
+    for i, width in enumerate(summary_widths, 1):
+        ws_summary.column_dimensions[get_column_letter(i)].width = width
 
     # Resposta HTTP para download
     response = HttpResponse(
@@ -3434,6 +3578,79 @@ def _calc_balance_pix(queryset):
     income = pix.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
     expense = pix.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
     return float(income) - float(expense)
+
+
+def _cash_register_totals(queryset):
+    """Calcula os totais de cada caixa ativo sobre o queryset já filtrado.
+
+    Os totais não são persistidos: dependem dos filtros aplicados na consulta.
+    Transações de categorias fora do caixa não entram no cálculo daquele caixa.
+    """
+    cash_registers = list(
+        CashRegister.objects.filter(is_active=True)
+        .prefetch_related('categories')
+        .order_by('created_at', 'id')
+    )
+    if not cash_registers:
+        return []
+
+    # Agrega uma única vez por (categoria, tipo) evita N+1 por caixa
+    rows = queryset.order_by().values(
+        'category_id', 'type', 'category__is_pix'
+    ).annotate(
+        total=Sum('value'),
+        count=Count('id'),
+    )
+    by_category = {}
+    for row in rows:
+        data = by_category.setdefault(row['category_id'], {
+            'count': 0, 'income': 0.0, 'expense': 0.0,
+            'pix_income': 0.0, 'pix_expense': 0.0,
+        })
+        total = float(row['total'] or 0)
+        data['count'] += row['count']
+        if row['type'] == 'income':
+            data['income'] += total
+            if row['category__is_pix']:
+                data['pix_income'] += total
+        else:
+            data['expense'] += total
+            if row['category__is_pix']:
+                data['pix_expense'] += total
+
+    totals = []
+    for cash_register in cash_registers:
+        categories = list(cash_register.categories.all())
+        register_data = {
+            'count': 0, 'income': 0.0, 'expense': 0.0,
+            'pix_income': 0.0, 'pix_expense': 0.0,
+        }
+        for category in categories:
+            data = by_category.get(category.pk)
+            if not data:
+                continue
+            for key in register_data:
+                register_data[key] += data[key]
+
+        balance = register_data['income'] - register_data['expense']
+        balance_pix = register_data['pix_income'] - register_data['pix_expense']
+        balance_cash = balance - balance_pix
+        totals.append({
+            'id': cash_register.pk,
+            'name': cash_register.name,
+            'categories': [
+                {'id': category.pk, 'name': category.name, 'is_pix': category.is_pix}
+                for category in categories
+            ],
+            'total_transactions': register_data['count'],
+            'total_income': float(register_data['income']),
+            'total_expense': float(register_data['expense']),
+            'balance': float(balance),
+            'balance_pix': float(balance_pix),
+            'balance_cash': float(balance_cash),
+            'balance_total': float(balance_cash + balance_pix),
+        })
+    return totals
 
 
 def _paginate_queryset(request, queryset, per_page_default=20):
