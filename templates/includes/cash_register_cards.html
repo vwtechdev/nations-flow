@@ -1,0 +1,101 @@
+{% if cash_register_totals %}
+<div class="row g-3 mb-4" id="cashRegisterCards">
+    {% for cash_register in cash_register_totals %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="card dashboard-card cash-register-card shadow h-100" data-cash-register-id="{{ cash_register.id }}">
+            <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-safe2"></i> {{ cash_register.name }}
+                </h6>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for category in cash_register.categories %}
+                    <span class="badge {% if category.is_pix %}bg-primary{% else %}bg-secondary{% endif %}">{{ category.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-body py-3">
+                <ul class="list-unstyled mb-0 cash-register-metrics">
+                    <li class="cash-register-metric">
+                        <span class="cash-register-metric-label">
+                            <i class="bi bi-list-ul"></i> Transações
+                        </span>
+                        <span class="cash-register-metric-value" data-field="total_transactions">{{ cash_register.total_transactions }}</span>
+                    </li>
+                    <li class="cash-register-metric">
+                        <span class="cash-register-metric-label">
+                            <i class="bi bi-arrow-up-circle"></i> Entradas
+                        </span>
+                        <span class="cash-register-metric-value cash-register-value-income" data-field="total_income">R$ {{ cash_register.total_income|floatformat:2 }}</span>
+                    </li>
+                    <li class="cash-register-metric">
+                        <span class="cash-register-metric-label">
+                            <i class="bi bi-arrow-down-circle"></i> Saídas
+                        </span>
+                        <span class="cash-register-metric-value cash-register-value-expense" data-field="total_expense">R$ {{ cash_register.total_expense|floatformat:2 }}</span>
+                    </li>
+                    <li class="cash-register-metric">
+                        <span class="cash-register-metric-label">
+                            <i class="bi bi-cash-coin"></i> Saldo em Caixa
+                        </span>
+                        <span class="cash-register-metric-value cash-register-value-cash" data-field="balance_cash">R$ {{ cash_register.balance_cash|floatformat:2 }}</span>
+                    </li>
+                    <li class="cash-register-metric">
+                        <span class="cash-register-metric-label">
+                            <i class="bi bi-qr-code-scan"></i> Saldo em PIX
+                        </span>
+                        <span class="cash-register-metric-value cash-register-value-pix" data-field="balance_pix">R$ {{ cash_register.balance_pix|floatformat:2 }}</span>
+                    </li>
+                    <li class="cash-register-metric">
+                        <span class="cash-register-metric-label">
+                            <i class="bi bi-wallet-fill"></i> Saldo Total
+                        </span>
+                        <span class="cash-register-metric-value cash-register-value-total" data-field="balance_total">R$ {{ cash_register.balance_total|floatformat:2 }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info mb-4" id="cashRegisterCardsEmpty">
+    <i class="bi bi-info-circle"></i> Nenhum caixa ativo cadastrado.
+    {% if user.is_admin %}
+    <a href="{% url 'cash_register_create' %}" class="alert-link ms-1">Cadastrar caixa</a>
+    {% endif %}
+</div>
+{% endif %}
+<script>
+(function() {
+    function formatCurrencyBR(value) {
+        return 'R$ ' + Number(value || 0).toLocaleString('pt-BR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function formatCount(value) {
+        return Number(value || 0).toLocaleString('pt-BR');
+    }
+
+    window.updateCashRegisterCards = function(registers) {
+        if (!Array.isArray(registers)) return;
+        registers.forEach(function(register) {
+            var card = document.querySelector('[data-cash-register-id="' + register.id + '"]');
+            if (!card) return;
+            var values = {
+                total_transactions: formatCount(register.total_transactions),
+                total_income: formatCurrencyBR(register.total_income),
+                total_expense: formatCurrencyBR(register.total_expense),
+                balance_cash: formatCurrencyBR(register.balance_cash),
+                balance_pix: formatCurrencyBR(register.balance_pix),
+                balance_total: formatCurrencyBR(register.balance_total)
+            };
+            Object.keys(values).forEach(function(field) {
+                var el = card.querySelector('[data-field="' + field + '"]');
+                if (el) el.textContent = values[field];
+            });
+        });
+    };
+})();
+</script>
