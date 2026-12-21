@@ -6,11 +6,12 @@ from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.utils.html import format_html
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
 
-from .models import Category, Church, Field, Notification, Shepherd, Transaction, User
+from .models import CashRegister, Category, Church, Field, Notification, Shepherd, Transaction, User
 
 
 class CheckboxTableWidget(forms.Widget):
@@ -320,6 +321,58 @@ class CategoryForm(forms.ModelForm):
             'is_pix': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'mandatory_proof': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+
+class CategoryCheckboxSelect(forms.CheckboxSelectMultiple):
+    """CheckboxSelectMultiple com indicador visual para categorias PIX."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        category = getattr(value, 'instance', None)
+        if category and category.is_pix:
+            option['label'] = format_html(
+                '{} <span class="badge bg-primary ms-1">PIX</span>', option['label']
+            )
+        return option
+
+
+class CashRegisterForm(forms.ModelForm):
+    class Meta:
+        model = CashRegister
+        fields = ['name', 'categories']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': ' '}),
+            'categories': CategoryCheckboxSelect(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        categories = Category.objects.all()
+        if self.instance.pk:
+            categories = categories.filter(
+                Q(is_active=True) | Q(pk__in=self.instance.categories.values('pk'))
+            )
+        else:
+            categories = categories.filter(is_active=True)
+        self.fields['categories'].queryset = categories.distinct().order_by('name')
+        self.fields['name'].label = 'Nome do Caixa *'
+        self.fields['categories'].label = 'Categorias *'
+
+    def clean_name(self):
+        name = self.cleaned_data.get('name')
+        if name:
+            existing = CashRegister.objects.filter(name__iexact=name)
+            if self.instance.pk:
+                existing = existing.exclude(pk=self.instance.pk)
+            if existing.exists():
+                raise ValidationError('Já existe um caixa com este nome.')
+        return name
+
+    def clean_categories(self):
+        categories = self.cleaned_data.get('categories')
+        if not categories:
+            raise ValidationError('Selecione pelo menos uma categoria.')
+        return categories
 
 
 class TransactionForm(forms.ModelForm):
