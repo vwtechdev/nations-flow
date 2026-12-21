@@ -578,6 +578,77 @@
     }
 }
 
+/* Cards por caixa (dashboard e lista de transações) */
+.cash-register-card {
+    border-left: 4px solid #673ab7;
+}
+
+.cash-register-card .card-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.cash-register-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.cash-register-metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.cash-register-metric:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.cash-register-metric-label {
+    color: #6c757d;
+    font-size: 0.85rem;
+}
+
+.cash-register-metric-value {
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cash-register-value-income {
+    color: #28a745;
+}
+
+.cash-register-value-expense {
+    color: #ff6b6b;
+}
+
+.cash-register-value-cash {
+    color: #28a745;
+}
+
+.cash-register-value-pix {
+    color: #673ab7;
+}
+
+.cash-register-value-total {
+    color: #4e73df;
+}
+
+@media (max-width: 576px) {
+    .cash-register-metric-label {
+        font-size: 0.8rem;
+    }
+
+    .cash-register-metric-value {
+        font-size: 0.9rem;
+    }
+}
+
 /* Chart container */
 .chart-container {
     position: relative;
