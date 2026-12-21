@@ -152,6 +152,23 @@ class Category(BaseModel):
         return self.name
 
 
+class CashRegister(BaseModel):
+    name = models.CharField(max_length=100, unique=True, verbose_name="Nome do Caixa")
+    categories = models.ManyToManyField(
+        Category,
+        related_name='cash_registers',
+        verbose_name="Categorias",
+    )
+
+    class Meta(BaseModel.Meta):
+        verbose_name = "Caixa"
+        verbose_name_plural = "Caixas"
+        ordering = ['-is_active', 'created_at', 'id']
+
+    def __str__(self):
+        return self.name
+
+
 class Transaction(BaseModel):
     TYPE_CHOICES = [
         ('income', 'Entrada'),
