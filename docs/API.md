@@ -59,16 +59,27 @@ O Nations Flow expõe várias APIs para comunicação AJAX e integração. As AP
     "previous_page": null,
     "next_page": 2
   },
-  "totals": {
-    "total_transactions": 250,
-    "total_income": 50000.00,
-    "total_expense": 30000.00,
-    "balance": 20000.00,
-    "balance_cash": 15000.00,
-    "balance_pix": 5000.00
-  }
+  "cash_registers": [
+    {
+      "id": 1,
+      "name": "Caixa Geral",
+      "categories": [
+        {"id": 1, "name": "Dízimos", "is_pix": true},
+        {"id": 2, "name": "Ofertas", "is_pix": false}
+      ],
+      "total_transactions": 250,
+      "total_income": 50000.00,
+      "total_expense": 30000.00,
+      "balance": 20000.00,
+      "balance_pix": 5000.00,
+      "balance_cash": 15000.00,
+      "balance_total": 20000.00
+    }
+  ]
 }
 ```
+
+**Observação**: `cash_registers` traz um item por caixa ativo, calculado sobre o queryset filtrado completo (antes da paginação), respeitando os filtros e o escopo de permissão do usuário. Caixas inativos não aparecem; transações de categorias fora dos caixas não entram em nenhum item.
 
 **Exemplo de Uso:**
 ```javascript
@@ -77,7 +88,7 @@ fetch('/transactions/api/?page=1&category=1&type=income')
   .then(data => {
     console.log(data.transactions);
     console.log(data.pagination);
-    console.log(data.totals);
+    console.log(data.cash_registers);
   });
 ```
 
@@ -107,14 +118,22 @@ fetch('/transactions/api/?page=1&category=1&type=income')
 **Resposta JSON:**
 ```json
 {
-  "totals": {
-    "total_transactions": 500,
-    "total_income": 100000.00,
-    "total_expense": 60000.00,
-    "balance": 40000.00,
-    "balance_cash": 30000.00,
-    "balance_pix": 10000.00
-  },
+  "cash_registers": [
+    {
+      "id": 1,
+      "name": "Caixa Geral",
+      "categories": [
+        {"id": 1, "name": "Dízimos", "is_pix": true}
+      ],
+      "total_transactions": 500,
+      "total_income": 100000.00,
+      "total_expense": 60000.00,
+      "balance": 40000.00,
+      "balance_pix": 10000.00,
+      "balance_cash": 30000.00,
+      "balance_total": 40000.00
+    }
+  ],
   "categories_data": [
     {
       "category": "Dízimos",
@@ -226,7 +245,52 @@ fetch('/transactions/api/?page=1&category=1&type=income')
 
 ---
 
-### 2. Igrejas
+### 2. Caixas
+
+#### `GET /cash-registers/api/`
+
+**Descrição**: API para listar caixas com paginação AJAX (usada na lista de gestão de caixas)
+
+**Permissão**: Apenas Admin
+
+**Parâmetros de Query:**
+- `search` (string, opcional): Busca por nome (case/acento-insensível)
+- `page` (int, opcional): Número da página (padrão: 1)
+- `per_page` (int, opcional): Itens por página, um de `10`, `20` ou `50` (padrão: 20)
+
+**Resposta JSON:**
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "name": "Caixa Geral",
+      "categories": [
+        {"id": 1, "name": "Dízimos", "is_pix": true}
+      ],
+      "created_at": "21/12/2026 10:00",
+      "updated_at": "21/12/2026 10:00",
+      "is_active": true
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 1,
+    "per_page": 20,
+    "total_items": 1,
+    "has_previous": false,
+    "has_next": false,
+    "previous_page": null,
+    "next_page": null
+  }
+}
+```
+
+**Observação**: A lista inclui caixas ativos e inativos (ordenação `-is_active`, `created_at`, `id`). Os endpoints de cadastro/edição/inativação são views HTML: `/cash-registers/`, `/cash-registers/create/`, `/cash-registers/<pk>/edit/` e `/cash-registers/<pk>/delete/`.
+
+---
+
+### 3. Igrejas
 
 #### `GET /api/churches/`
 
@@ -295,7 +359,7 @@ fetch('/api/churches/?field=1')
 
 ---
 
-### 3. Pastores
+### 4. Pastores
 
 #### `GET /api/shepherds-by-field/<field_id>/`
 
@@ -327,7 +391,7 @@ fetch('/api/churches/?field=1')
 
 ---
 
-### 4. Categorias
+### 5. Categorias
 
 #### `GET /api/category/<category_id>/`
 
@@ -361,7 +425,7 @@ fetch('/api/category/1/')
 
 ---
 
-### 5. Notificações
+### 6. Notificações
 
 #### `GET /api/notifications/today/`
 
@@ -454,7 +518,7 @@ fetch('/notifications/1/mark-read/', {
 
 ---
 
-### 6. Usuários
+### 7. Usuários
 
 #### `POST /users/<pk>/reset-password/`
 
@@ -497,7 +561,7 @@ fetch('/users/5/reset-password/', {
 
 ---
 
-### 7. Health Check
+### 8. Health Check
 
 #### `GET /health/`
 
@@ -547,11 +611,11 @@ fetch('/health/')
 ### Listas AJAX (transações, categorias, etc.)
 ```json
 {
-  "transactions": [...],
-  "pagination": {"current_page": 1, "total_pages": 5, "...": "..."},
-  "totals": {"total_transactions": 0, "...": "..."}
+  "items": [...],
+  "pagination": {"current_page": 1, "total_pages": 5, "...": "..."}
 }
 ```
+A listagem de transações retorna `transactions`, `pagination` e `cash_registers` (totais por caixa).
 
 ### Ações (bulk, mark-read, reset)
 ```json
