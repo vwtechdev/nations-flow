@@ -136,15 +136,19 @@ Validações de senha forte:
 
 **Campos:**
 - `name` (TextInput): Nome do caixa (único)
+- `start_date` (DateInput, opcional): Início do período de funcionamento
+- `end_date` (DateInput, opcional): Fim do período de funcionamento
 - `categories` (CheckboxSelectMultiple): Categorias vinculadas (1+)
 
 **Widgets:**
 - `name`: `TextInput` com classe `form-control` e `placeholder=" "`
+- `start_date` / `end_date`: `DateInput` com `type="date"`, classe `form-control` e `placeholder=" "`
 - `categories`: `CategoryCheckboxSelect` (subclasse de `CheckboxSelectMultiple` que adiciona badge "PIX" nas categorias com `is_pix=True`)
 
 **Validações:**
 - `clean_name()`: impede nome duplicado (comparação case-insensitive, ignorando o próprio registro na edição)
 - `clean_categories()`: exige pelo menos uma categoria selecionada
+- `CashRegister.clean()` (disparado pelo ModelForm): impede `end_date` anterior a `start_date`
 
 **Queryset de categorias:**
 - Por padrão apenas categorias ativas; na edição mantém também as categorias inativas já vinculadas ao caixa
