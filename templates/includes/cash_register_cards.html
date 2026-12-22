@@ -1,7 +1,7 @@
 {% if cash_register_totals %}
 <div class="row g-3 mb-4" id="cashRegisterCards">
     {% for cash_register in cash_register_totals %}
-    <div class="col-12 col-md-6 col-xl-4">
+    <div class="col-12 col-md-6 col-xl-4{% if not cash_register.visible %} d-none{% endif %}" data-cash-register-wrapper="{{ cash_register.id }}">
         <div class="card dashboard-card cash-register-card shadow h-100" data-cash-register-id="{{ cash_register.id }}">
             <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h6 class="m-0 font-weight-bold text-primary">
@@ -52,14 +52,14 @@
     </div>
     {% endfor %}
 </div>
-{% else %}
-<div class="alert alert-info mb-4" id="cashRegisterCardsEmpty">
-    <i class="bi bi-info-circle"></i> Nenhum caixa ativo cadastrado.
-    {% if user.is_admin %}
+{% endif %}
+<div class="alert alert-info mb-4{% if has_visible_cash_register %} d-none{% endif %}" id="cashRegisterCardsEmpty">
+    <i class="bi bi-info-circle"></i>
+    <span id="cashRegisterCardsEmptyText">{% if cash_register_totals %}Nenhum caixa disponível para o período selecionado.{% else %}Nenhum caixa ativo cadastrado.{% endif %}</span>
+    {% if user.is_admin and not cash_register_totals %}
     <a href="{% url 'cash_register_create' %}" class="alert-link ms-1">Cadastrar caixa</a>
     {% endif %}
 </div>
-{% endif %}
 <script>
 (function() {
     function formatCurrencyBR(value) {
@@ -75,7 +75,9 @@
 
     window.updateCashRegisterCards = function(registers) {
         if (!Array.isArray(registers)) return;
+        var visibleIds = {};
         registers.forEach(function(register) {
+            visibleIds[String(register.id)] = true;
             var card = document.querySelector('[data-cash-register-id="' + register.id + '"]');
             if (!card) return;
             var values = {
@@ -91,6 +93,22 @@
                 if (el) el.textContent = values[field];
             });
         });
+
+        var wrappers = document.querySelectorAll('[data-cash-register-wrapper]');
+        wrappers.forEach(function(wrapper) {
+            var id = wrapper.getAttribute('data-cash-register-wrapper');
+            wrapper.classList.toggle('d-none', !visibleIds[id]);
+        });
+
+        var hasVisible = wrappers.length > 0 && registers.length > 0;
+        var empty = document.getElementById('cashRegisterCardsEmpty');
+        if (empty) {
+            empty.classList.toggle('d-none', hasVisible);
+        }
+        var emptyText = document.getElementById('cashRegisterCardsEmptyText');
+        if (!hasVisible && emptyText && wrappers.length > 0) {
+            emptyText.textContent = 'Nenhum caixa disponível para o período selecionado.';
+        }
     };
 })();
 </script>
