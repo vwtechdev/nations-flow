@@ -456,13 +456,16 @@ Todas requerem `@admin_required`.
 
 ---
 
-### `_cash_register_totals(queryset)`
+### `_cash_register_totals(queryset, date_from=None, date_to=None)`
 - **Localização**: `app/views.py`
 - **Funcionalidade**:
   - Calcula em tempo real os totais de cada caixa ativo sobre o queryset já filtrado e no escopo de permissão do usuário
-  - Agrega uma única vez por `(category_id, type, is_pix)` e monta os totais em Python (evita N+1)
-  - Retorno: lista de dicts com `id`, `name`, `categories`, `total_transactions`, `total_income`, `total_expense`, `balance`, `balance_pix`, `balance_cash`, `balance_total`
+  - Aplica `date_from`/`date_to` ao queryset e oculta caixas cujo período (`start_date`/`end_date`) não intersecta o filtro
+  - Quando o filtro é mais amplo que o período do caixa, recalcula os totais apenas sobre a interseção
+  - Agrega uma única vez por `(category_id, type, is_pix)` e monta os totais em Python (evita N+1); caixas com período que restringe o filtro fazem agregação própria
+  - Retorno: lista de dicts com `id`, `name`, `start_date`, `end_date`, `categories`, `total_transactions`, `total_income`, `total_expense`, `balance`, `balance_pix`, `balance_cash`, `balance_total`
   - Ordenação: `created_at`, `id`
+  - Chamadores: dashboard (`start_date`/`end_date`), `transaction_list`, `transaction_list_api`, `transaction_summary_api`, exportações PDF e XLSX passam as datas do filtro
 
 ---
 
