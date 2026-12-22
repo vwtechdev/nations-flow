@@ -63,6 +63,8 @@ O Nations Flow expõe várias APIs para comunicação AJAX e integração. As AP
     {
       "id": 1,
       "name": "Caixa Geral",
+      "start_date": null,
+      "end_date": null,
       "categories": [
         {"id": 1, "name": "Dízimos", "is_pix": true},
         {"id": 2, "name": "Ofertas", "is_pix": false}
@@ -79,7 +81,7 @@ O Nations Flow expõe várias APIs para comunicação AJAX e integração. As AP
 }
 ```
 
-**Observação**: `cash_registers` traz um item por caixa ativo, calculado sobre o queryset filtrado completo (antes da paginação), respeitando os filtros e o escopo de permissão do usuário. Caixas inativos não aparecem; transações de categorias fora dos caixas não entram em nenhum item.
+**Observação**: `cash_registers` traz um item por caixa ativo, calculado sobre o queryset filtrado completo (antes da paginação), respeitando os filtros e o escopo de permissão do usuário. Caixas inativos não aparecem; transações de categorias fora dos caixas não entram em nenhum item. Caixas com período de funcionamento (`start_date`/`end_date`) só aparecem quando o filtro de datas intersecta o período, e os totais usam apenas a interseção entre filtro e período. A mesma regra vale para `/transactions/summary/` e para o resumo por caixa nas exportações PDF/XLSX.
 
 **Exemplo de Uso:**
 ```javascript
@@ -265,6 +267,9 @@ fetch('/transactions/api/?page=1&category=1&type=income')
     {
       "id": 1,
       "name": "Caixa Geral",
+      "start_date": "01/12/2025",
+      "end_date": "10/01/2027",
+      "period": "01/12/2025 a 10/01/2027",
       "categories": [
         {"id": 1, "name": "Dízimos", "is_pix": true}
       ],
@@ -286,7 +291,7 @@ fetch('/transactions/api/?page=1&category=1&type=income')
 }
 ```
 
-**Observação**: A lista inclui caixas ativos e inativos (ordenação `-is_active`, `created_at`, `id`). Os endpoints de cadastro/edição/inativação são views HTML: `/cash-registers/`, `/cash-registers/create/`, `/cash-registers/<pk>/edit/` e `/cash-registers/<pk>/delete/`.
+**Observação**: A lista inclui caixas ativos e inativos (ordenação `-is_active`, `created_at`, `id`). `start_date`/`end_date` voltam como `dd/mm/aaaa` ou `null`; `period` é o texto amigável (`01/12/2025 a 10/01/2027`, `A partir de ...`, `Até ...` ou `Sem período definido`). Os endpoints de cadastro/edição/inativação são views HTML: `/cash-registers/`, `/cash-registers/create/`, `/cash-registers/<pk>/edit/` e `/cash-registers/<pk>/delete/`.
 
 ---
 
