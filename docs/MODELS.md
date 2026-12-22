@@ -147,6 +147,8 @@ Agrupa categorias para calcular os totais financeiros por caixa. Os valores são
 
 **Campos:**
 - `name` (CharField, max_length=100, unique=True): Nome do caixa (não pode repetir)
+- `start_date` (DateField, nullable): Início do período de funcionamento (opcional)
+- `end_date` (DateField, nullable): Fim do período de funcionamento (opcional)
 - `categories` (ManyToManyField → Category, related_name='cash_registers'): Categorias vinculadas (pelo menos 1 no formulário)
 - `is_active` (BooleanField, default=True): Registro ativo (soft delete)
 - `created_at` (DateTimeField, auto_now_add): Data de criação
@@ -156,16 +158,19 @@ Agrupa categorias para calcular os totais financeiros por caixa. Os valores são
 **Relacionamentos:**
 - Many-to-Many com `Category` (uma categoria pode estar em vários caixas; um caixa tem 1+ categorias)
 
-**Totais calculados** (helper `_cash_register_totals(queryset)` em `app/views.py`):
+**Totais calculados** (helper `_cash_register_totals(queryset, date_from=None, date_to=None)` em `app/views.py`):
 - `total_transactions`, `total_income`, `total_expense`, `balance_pix`, `balance_cash`, `balance_total`
 - Considera apenas transações cujas categorias pertencem ao caixa
 - Categoria presente em vários caixas é contabilizada em todos
 - Transações de categorias fora de qualquer caixa não entram em nenhum card
 - Caixas inativos não aparecem nos cards (apenas na lista de gestão)
+- Caixas com período de funcionamento só aparecem quando o filtro de datas intersecta `start_date`/`end_date`; se o filtro for mais amplo que o período, os totais consideram apenas a interseção
 - Ordem dos cards: `created_at`, depois `id`
 
 **Métodos:**
 - `__str__()`: Retorna o nome do caixa
+- `clean()`: valida que `end_date` não é anterior a `start_date`
+- `is_visible_in_period(date_from=None, date_to=None)`: indica se o caixa intersecta o período filtrado
 
 **Ordenação:** `-is_active`, `created_at`, `id`
 
