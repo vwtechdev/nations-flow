@@ -243,7 +243,7 @@ class ListPagination {
     // =========================================================================
 
     renderDesktop_cash_register(items) {
-        let html = '<table class="table table-bordered" width="100%" cellspacing="0"><thead><tr><th>Nome</th><th>Categorias</th><th>Data de Criação</th><th>Última Atualização</th><th>Status</th><th class="text-nowrap">Ações</th></tr></thead><tbody>';
+        let html = '<table class="table table-bordered" width="100%" cellspacing="0"><thead><tr><th>Nome</th><th>Categorias</th><th>Período</th><th>Data de Criação</th><th>Última Atualização</th><th>Status</th><th class="text-nowrap">Ações</th></tr></thead><tbody>';
         items.forEach(cr => {
             const categoriesHtml = cr.categories.length > 0
                 ? cr.categories.map(c => `<span class="badge ${c.is_pix ? 'bg-primary' : 'bg-secondary'} me-1 mb-1">${c.name}${c.is_pix ? ' • PIX' : ''}</span>`).join('')
@@ -251,6 +251,7 @@ class ListPagination {
             html += `<tr>
                 <td>${cr.name}</td>
                 <td><div class="d-flex flex-wrap">${categoriesHtml}</div></td>
+                <td class="text-nowrap">${cr.period}</td>
                 <td>${cr.created_at}</td>
                 <td>${cr.updated_at}</td>
                 <td>${cr.is_active ? '<span class="badge bg-success">Ativo</span>' : '<span class="badge bg-danger">Inativo</span>'}</td>
@@ -279,6 +280,7 @@ class ListPagination {
                 </div>
                 <div class="mobile-card-body">
                     <div class="mobile-card-row"><span class="mobile-card-label">Categorias:</span><div class="mobile-card-fields">${categoriesHtml}</div></div>
+                    <div class="mobile-card-row"><span class="mobile-card-label">Período:</span><span class="mobile-card-value">${cr.period}</span></div>
                     <div class="mobile-card-row"><span class="mobile-card-label">Criado em:</span><span class="mobile-card-value">${cr.created_at}</span></div>
                     <div class="mobile-card-row"><span class="mobile-card-label">Atualizado em:</span><span class="mobile-card-value">${cr.updated_at}</span></div>
                 </div>
