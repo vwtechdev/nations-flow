@@ -18,6 +18,17 @@
                             <i class="bi bi-safe2"></i> {{ cash_register.name }}
                         </h6>
                         <p class="card-text mb-1"><strong>Nome:</strong> {{ cash_register.name }}</p>
+                        <p class="card-text mb-1"><strong>Período:</strong>
+                            {% if cash_register.start_date and cash_register.end_date %}
+                                {{ cash_register.start_date|date:"d/m/Y" }} a {{ cash_register.end_date|date:"d/m/Y" }}
+                            {% elif cash_register.start_date %}
+                                A partir de {{ cash_register.start_date|date:"d/m/Y" }}
+                            {% elif cash_register.end_date %}
+                                Até {{ cash_register.end_date|date:"d/m/Y" }}
+                            {% else %}
+                                Sem período definido
+                            {% endif %}
+                        </p>
                         <p class="card-text mb-1"><strong>Criado em:</strong> {{ cash_register.created_at|date:"d/m/Y H:i" }}</p>
                         <p class="card-text mb-1"><strong>Última atualização:</strong> {{ cash_register.updated_at|date:"d/m/Y H:i" }}</p>
                         <p class="card-text mb-0">
