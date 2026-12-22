@@ -343,10 +343,12 @@ class CashRegisterForm(forms.ModelForm):
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': ' '}),
             'start_date': forms.DateInput(
-                attrs={'type': 'date', 'class': 'form-control', 'placeholder': ' '}
+                format='%Y-%m-%d',
+                attrs={'type': 'date', 'class': 'form-control', 'placeholder': ' '},
             ),
             'end_date': forms.DateInput(
-                attrs={'type': 'date', 'class': 'form-control', 'placeholder': ' '}
+                format='%Y-%m-%d',
+                attrs={'type': 'date', 'class': 'form-control', 'placeholder': ' '},
             ),
             'categories': CategoryCheckboxSelect(attrs={'class': 'form-check-input'}),
         }
