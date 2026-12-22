@@ -41,6 +41,43 @@
                     </div>
 
                     <div class="row">
+                        <div class="col-12 col-md-6">
+                            <div class="form-floating mb-3">
+                                {{ form.start_date }}
+                                <label for="{{ form.start_date.id_for_label }}">
+                                    <i class="bi bi-calendar-event"></i> {{ form.start_date.label }}
+                                </label>
+                                {% if form.start_date.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.start_date.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="form-floating mb-3">
+                                {{ form.end_date }}
+                                <label for="{{ form.end_date.id_for_label }}">
+                                    <i class="bi bi-calendar-check"></i> {{ form.end_date.label }}
+                                </label>
+                                {% if form.end_date.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.end_date.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <small class="form-text text-muted d-block mb-3">
+                        O período é opcional. O caixa só aparece nos cards quando o filtro de datas
+                        intersecta este intervalo; deixe em branco para um caixa sem prazo definido.
+                    </small>
+
+                    <div class="row">
                         <div class="col-12">
                             <div class="mb-3">
                                 <label class="form-label fw-bold" for="{{ form.categories.id_for_label }}">
