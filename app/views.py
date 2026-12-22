@@ -409,9 +409,10 @@ def index(request):
         filtered_transactions = filter_transactions_by_selected_users(
             filtered_transactions, request, selected_users)
 
-    # Totais por caixa (respeitam os filtros aplicados e o período de funcionamento)
+    # Totais por caixa (respeitam os filtros aplicados e o período de funcionamento).
+    # include_hidden=True mantém todos os cards no DOM para alternar via AJAX.
     cash_register_totals = _cash_register_totals(
-        filtered_transactions, selected_start_date, selected_end_date)
+        filtered_transactions, selected_start_date, selected_end_date, include_hidden=True)
 
     # Dados para o gráfico por categoria
     categories_data = []
@@ -620,6 +621,7 @@ def index(request):
     # Adicionar dados ao contexto
     context.update({
         'cash_register_totals': cash_register_totals,
+        'has_visible_cash_register': any(r['visible'] for r in cash_register_totals),
         'categories_data': categories_data,
         'churches_data': churches_data,
         'churches_individual_data': churches_individual_data,
@@ -745,8 +747,10 @@ def transaction_list(request):
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
 
-    # Totais por caixa (respeitam os filtros aplicados e o período de funcionamento)
-    cash_register_totals = _cash_register_totals(transactions, date_from, date_to)
+    # Totais por caixa (respeitam os filtros aplicados e o período de funcionamento).
+    # include_hidden=True mantém todos os cards no DOM para alternar via AJAX.
+    cash_register_totals = _cash_register_totals(
+        transactions, date_from, date_to, include_hidden=True)
 
     # Preparar dados para os filtros
     if request.user.is_admin():
@@ -867,6 +871,7 @@ def transaction_list(request):
         'selected_shepherds': selected_shepherds,
         'selected_users': selected_users,
         'cash_register_totals': cash_register_totals,
+        'has_visible_cash_register': any(r['visible'] for r in cash_register_totals),
         'user': request.user,
         'active_filters': active_filters,
     }
@@ -3642,7 +3647,7 @@ def _aggregate_by_category(queryset):
     return by_category
 
 
-def _cash_register_totals(queryset, date_from=None, date_to=None):
+def _cash_register_totals(queryset, date_from=None, date_to=None, include_hidden=False):
     """Calcula os totais de cada caixa ativo sobre o queryset já filtrado.
 
     Os totais não são persistidos: dependem dos filtros aplicados na consulta.
@@ -3651,15 +3656,19 @@ def _cash_register_totals(queryset, date_from=None, date_to=None):
     Caixas com período de funcionamento (`start_date`/`end_date`) só aparecem
     quando o filtro intersecta o período. Quando o filtro é mais amplo que o
     período do caixa, os totais consideram apenas a interseção entre ambos.
+    Com `include_hidden=True`, caixas fora do período são retornados com
+    `visible=False` e totais zerados (usado para manter os cards no DOM e
+    alternar a visibilidade via AJAX).
     """
     date_from = _parse_filter_date(date_from)
     date_to = _parse_filter_date(date_to)
 
     registers = CashRegister.objects.filter(is_active=True).prefetch_related('categories')
-    if date_to is not None:
-        registers = registers.filter(Q(start_date__isnull=True) | Q(start_date__lte=date_to))
-    if date_from is not None:
-        registers = registers.filter(Q(end_date__isnull=True) | Q(end_date__gte=date_from))
+    if not include_hidden:
+        if date_to is not None:
+            registers = registers.filter(Q(start_date__isnull=True) | Q(start_date__lte=date_to))
+        if date_from is not None:
+            registers = registers.filter(Q(end_date__isnull=True) | Q(end_date__gte=date_from))
     cash_registers = list(registers.order_by('created_at', 'id'))
     if not cash_registers:
         return []
@@ -3674,39 +3683,45 @@ def _cash_register_totals(queryset, date_from=None, date_to=None):
 
     totals = []
     for cash_register in cash_registers:
-        # Período efetivo = interseção entre o período do caixa e o filtro
-        period_from = cash_register.start_date
-        if date_from is not None and (period_from is None or date_from > period_from):
-            period_from = date_from
-        period_to = cash_register.end_date
-        if date_to is not None and (period_to is None or date_to < period_to):
-            period_to = date_to
-
-        narrowed = (
-            (period_from is not None and (date_from is None or period_from > date_from))
-            or (period_to is not None and (date_to is None or period_to < date_to))
-        )
-        if narrowed:
-            register_queryset = queryset
-            if period_from is not None:
-                register_queryset = register_queryset.filter(date__gte=period_from)
-            if period_to is not None:
-                register_queryset = register_queryset.filter(date__lte=period_to)
-            by_category = _aggregate_by_category(register_queryset)
-        else:
-            by_category = base_by_category
+        visible = cash_register.is_visible_in_period(date_from, date_to)
+        if not visible and not include_hidden:
+            continue
 
         categories = list(cash_register.categories.all())
         register_data = {
             'count': 0, 'income': 0.0, 'expense': 0.0,
             'pix_income': 0.0, 'pix_expense': 0.0,
         }
-        for category in categories:
-            data = by_category.get(category.pk)
-            if not data:
-                continue
-            for key in register_data:
-                register_data[key] += data[key]
+
+        if visible:
+            # Período efetivo = interseção entre o período do caixa e o filtro
+            period_from = cash_register.start_date
+            if date_from is not None and (period_from is None or date_from > period_from):
+                period_from = date_from
+            period_to = cash_register.end_date
+            if date_to is not None and (period_to is None or date_to < period_to):
+                period_to = date_to
+
+            narrowed = (
+                (period_from is not None and (date_from is None or period_from > date_from))
+                or (period_to is not None and (date_to is None or period_to < date_to))
+            )
+            if narrowed:
+                register_queryset = queryset
+                if period_from is not None:
+                    register_queryset = register_queryset.filter(date__gte=period_from)
+                if period_to is not None:
+                    register_queryset = register_queryset.filter(date__lte=period_to)
+                by_category = _aggregate_by_category(register_queryset)
+            else:
+                by_category = base_by_category
+
+            for category in categories:
+                data = by_category.get(category.pk)
+                if not data:
+                    continue
+                for key in register_data:
+                    register_data[key] += data[key]
 
         balance = register_data['income'] - register_data['expense']
         balance_pix = register_data['pix_income'] - register_data['pix_expense']
@@ -3714,6 +3729,7 @@ def _cash_register_totals(queryset, date_from=None, date_to=None):
         totals.append({
             'id': cash_register.pk,
             'name': cash_register.name,
+            'visible': visible,
             'start_date': (
                 cash_register.start_date.isoformat() if cash_register.start_date else None
             ),
