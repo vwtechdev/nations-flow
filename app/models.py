@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.signals import pre_delete, pre_save
@@ -154,6 +155,18 @@ class Category(BaseModel):
 
 class CashRegister(BaseModel):
     name = models.CharField(max_length=100, unique=True, verbose_name="Nome do Caixa")
+    start_date = models.DateField(
+        blank=True,
+        null=True,
+        verbose_name="Início do Funcionamento",
+        help_text="Deixe em branco para o caixa funcionar sem data de início.",
+    )
+    end_date = models.DateField(
+        blank=True,
+        null=True,
+        verbose_name="Fim do Funcionamento",
+        help_text="Deixe em branco para o caixa funcionar sem data de fim.",
+    )
     categories = models.ManyToManyField(
         Category,
         related_name='cash_registers',
@@ -167,6 +180,21 @@ class CashRegister(BaseModel):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError({
+                'end_date': 'A data final não pode ser anterior à data inicial.'
+            })
+
+    def is_visible_in_period(self, date_from=None, date_to=None):
+        """Indica se o caixa está dentro do período filtrado (interseção)."""
+        if date_to is not None and self.start_date is not None and self.start_date > date_to:
+            return False
+        if date_from is not None and self.end_date is not None and self.end_date < date_from:
+            return False
+        return True
 
 
 class Transaction(BaseModel):
