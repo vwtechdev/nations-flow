@@ -339,9 +339,15 @@ class CategoryCheckboxSelect(forms.CheckboxSelectMultiple):
 class CashRegisterForm(forms.ModelForm):
     class Meta:
         model = CashRegister
-        fields = ['name', 'categories']
+        fields = ['name', 'start_date', 'end_date', 'categories']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': ' '}),
+            'start_date': forms.DateInput(
+                attrs={'type': 'date', 'class': 'form-control', 'placeholder': ' '}
+            ),
+            'end_date': forms.DateInput(
+                attrs={'type': 'date', 'class': 'form-control', 'placeholder': ' '}
+            ),
             'categories': CategoryCheckboxSelect(attrs={'class': 'form-check-input'}),
         }
 
@@ -356,6 +362,8 @@ class CashRegisterForm(forms.ModelForm):
             categories = categories.filter(is_active=True)
         self.fields['categories'].queryset = categories.distinct().order_by('name')
         self.fields['name'].label = 'Nome do Caixa *'
+        self.fields['start_date'].label = 'Início do Funcionamento'
+        self.fields['end_date'].label = 'Fim do Funcionamento'
         self.fields['categories'].label = 'Categorias *'
 
     def clean_name(self):
