@@ -11,7 +11,8 @@ from django.utils.html import format_html
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
 
-from .models import CashRegister, Category, Church, Field, Notification, Shepherd, Transaction, User
+from ..models import (CashRegister, Category, Church, Field, Notification, Shepherd, Transaction,
+                      User)
 
 
 class CheckboxTableWidget(forms.Widget):
