@@ -26,16 +26,6 @@ from .helpers import (_cash_register_totals, filter_transactions_by_selected_use
 def transaction_export_pdf(request):
     """Exporta transações filtradas para PDF"""
 
-    # Debug: Log dos parâmetros recebidos
-    print("DEBUG - Parâmetros recebidos na exportação PDF:")
-    print(f"DEBUG - category: {request.GET.get('category', '')}")
-    print(f"DEBUG - type: {request.GET.get('type', '')}")
-    print(f"DEBUG - date_from: {request.GET.get('date_from', '')}")
-    print(f"DEBUG - date_to: {request.GET.get('date_to', '')}")
-    print(f"DEBUG - field: {request.GET.get('field', '')}")
-    print(f"DEBUG - church: {request.GET.get('church', '')}")
-    print(f"DEBUG - search: {request.GET.get('search', '')}")
-
     # Obter os mesmos filtros da view transaction_list
     if request.user.is_admin():
         transactions = Transaction.objects.filter(
@@ -69,10 +59,6 @@ def transaction_export_pdf(request):
     selected_shepherds = request.GET.getlist('shepherd')
     selected_users = request.GET.getlist('user')
 
-    # Debug: Log dos filtros aplicados
-    print("DEBUG - Filtros aplicados:")
-    print(f"DEBUG - Total inicial de transações: {transactions.count()}")
-
     # Definir datas padrão se não fornecidas
     today = date.today()
     if not date_from:
@@ -88,23 +74,18 @@ def transaction_export_pdf(request):
         transactions = transactions.filter(
             search_q(search, 'desc', 'category__name')
         )
-        print(f"DEBUG - Após filtro de busca: {transactions.count()} transações")
 
     if selected_categories:
         transactions = transactions.filter(category_id__in=selected_categories)
-        print(f"DEBUG - Após filtro de categorias: {transactions.count()} transações")
 
     if transaction_type:
         transactions = transactions.filter(type=transaction_type)
-        print(f"DEBUG - Após filtro de tipo: {transactions.count()} transações")
 
     if date_from:
         transactions = transactions.filter(date__gte=date_from)
-        print(f"DEBUG - Após filtro de data inicial: {transactions.count()} transações")
 
     if date_to:
         transactions = transactions.filter(date__lte=date_to)
-        print(f"DEBUG - Após filtro de data final: {transactions.count()} transações")
 
     if selected_fields:
         if request.user.is_admin():
@@ -114,21 +95,15 @@ def transaction_export_pdf(request):
                 id__in=selected_fields).values_list('id', flat=True)
             if valid_fields:
                 transactions = transactions.filter(church__field_id__in=valid_fields)
-        print(f"DEBUG - Após filtro de campos: {transactions.count()} transações")
 
     if selected_churches:
         transactions = transactions.filter(church_id__in=selected_churches)
-        print(f"DEBUG - Após filtro de igrejas: {transactions.count()} transações")
 
     if selected_shepherds:
         transactions = transactions.filter(church__shepherd_id__in=selected_shepherds)
-        print(f"DEBUG - Após filtro de pastores: {transactions.count()} transações")
 
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
-        print(f"DEBUG - Após filtro de usuários: {transactions.count()} transações")
-
-    print(f"DEBUG - Total final de transações: {transactions.count()}")
 
     # Totais por caixa (respeitam filtros, período de funcionamento e escopo de permissão)
     cash_register_totals = _cash_register_totals(transactions, date_from, date_to)
@@ -189,8 +164,7 @@ def transaction_export_pdf(request):
             # Carregar o logo PNG
             icon = Image(icon_path, width=1.2*inch, height=1.2*inch)
             title_data = [[icon, Paragraph("Relatório de Transações", title_style)]]
-        except Exception as e:
-            print(f"Erro ao carregar logo PNG: {e}")
+        except Exception:
             icon_symbol = Paragraph("●", ParagraphStyle(
                 'IconStyle',
                 parent=styles['Normal'],
@@ -454,16 +428,6 @@ def transaction_export_pdf(request):
 def transaction_export_xlsx(request):
     """Exporta transações filtradas para XLSX"""
 
-    # Debug: Log dos parâmetros recebidos
-    print("DEBUG - Parâmetros recebidos na exportação XLSX:")
-    print(f"DEBUG - category: {request.GET.get('category', '')}")
-    print(f"DEBUG - type: {request.GET.get('type', '')}")
-    print(f"DEBUG - date_from: {request.GET.get('date_from', '')}")
-    print(f"DEBUG - date_to: {request.GET.get('date_to', '')}")
-    print(f"DEBUG - field: {request.GET.get('field', '')}")
-    print(f"DEBUG - church: {request.GET.get('church', '')}")
-    print(f"DEBUG - shepherd: {request.GET.get('shepherd', '')}")
-
     # Obter os mesmos filtros da view transaction_list
     if request.user.is_admin():
         base_transactions = Transaction.objects.filter(
@@ -507,9 +471,6 @@ def transaction_export_xlsx(request):
         last_day = date(today.year, today.month, monthrange(today.year, today.month)[1])
         date_to = last_day.strftime('%Y-%m-%d')
 
-    # Debug: Log dos filtros aplicados
-    print(f"DEBUG - Total inicial de transações: {base_transactions.count()}")
-
     # Aplicar filtros
     filtered_transactions = base_transactions
     if search:
@@ -518,23 +479,18 @@ def transaction_export_xlsx(request):
                      'church__shepherd__name', 'user__first_name', 'user__last_name',
                      'user__username')
         )
-        print(f"DEBUG - Após filtro de busca: {filtered_transactions.count()} transações")
 
     if date_from:
         filtered_transactions = filtered_transactions.filter(date__gte=date_from)
-        print(f"DEBUG - Após filtro de data inicial: {filtered_transactions.count()} transações")
 
     if date_to:
         filtered_transactions = filtered_transactions.filter(date__lte=date_to)
-        print(f"DEBUG - Após filtro de data final: {filtered_transactions.count()} transações")
 
     if selected_categories:
         filtered_transactions = filtered_transactions.filter(category_id__in=selected_categories)
-        print(f"DEBUG - Após filtro de categorias: {filtered_transactions.count()} transações")
 
     if selected_type:
         filtered_transactions = filtered_transactions.filter(type=selected_type)
-        print(f"DEBUG - Após filtro de tipo: {filtered_transactions.count()} transações")
 
     if selected_fields:
         if request.user.is_admin():
@@ -546,23 +502,17 @@ def transaction_export_xlsx(request):
             if valid_fields:
                 filtered_transactions = filtered_transactions.filter(
                     church__field_id__in=valid_fields)
-        print(f"DEBUG - Após filtro de campos: {filtered_transactions.count()} transações")
 
     if selected_churches:
         filtered_transactions = filtered_transactions.filter(church_id__in=selected_churches)
-        print(f"DEBUG - Após filtro de igrejas: {filtered_transactions.count()} transações")
 
     if selected_shepherds:
         filtered_transactions = filtered_transactions.filter(
             church__shepherd_id__in=selected_shepherds)
-        print(f"DEBUG - Após filtro de pastores: {filtered_transactions.count()} transações")
 
     if selected_users:
         filtered_transactions = filter_transactions_by_selected_users(
             filtered_transactions, request, selected_users)
-        print(f"DEBUG - Após filtro de usuários: {filtered_transactions.count()} transações")
-
-    print(f"DEBUG - Total final de transações: {filtered_transactions.count()}")
 
     # Criar workbook
     wb = openpyxl.Workbook()
