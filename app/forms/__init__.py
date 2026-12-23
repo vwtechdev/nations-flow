@@ -10,28 +10,11 @@ from django.db.models import Q
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
 
-from ..models import (CashRegister, Category, Church, Field, Notification, Shepherd, Transaction,
-                      User)
+from ..models import CashRegister, Category, Church, Field, Notification, Transaction, User
+from .churches import ChurchForm
+from .fields import FieldForm
+from .shepherds import ShepherdForm
 from .widgets import CategoryCheckboxSelect, CheckboxTableWidget
-
-
-class FieldForm(forms.ModelForm):
-    class Meta:
-        model = Field
-        fields = ['name']
-        widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control'}),
-        }
-
-
-class ChurchForm(forms.ModelForm):
-    class Meta:
-        model = Church
-        fields = ['name', 'address', 'shepherd', 'field', 'contract']
-        widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control'}),
-            'address': forms.TextInput(attrs={'class': 'form-control'}),
-        }
 
 
 class UserForm(forms.ModelForm):
@@ -554,17 +537,6 @@ class EmailAuthenticationForm(AuthenticationForm):
         email = self.cleaned_data.get('username')
         # Não revelar se o email existe (prevenção de enumeração de usuários)
         return email
-
-
-class ShepherdForm(forms.ModelForm):
-    """Formulário para criação/edição de pastores"""
-
-    class Meta:
-        model = Shepherd
-        fields = ['name', 'contract']
-        widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control'}),
-        }
 
 
 class NotificationForm(forms.ModelForm):
