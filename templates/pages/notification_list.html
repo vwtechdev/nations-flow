@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 setTimeout(() => { if (window.listPagination) window.listPagination.loadData(); }, 300);
             }
         })
-        .catch(err => console.error('Erro:', err))
+        .catch(() => {})
         .finally(() => { btn.innerHTML = originalText; btn.disabled = false; });
     });
 

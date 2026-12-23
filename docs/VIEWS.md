@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O arquivo `app/views.py` contém todas as views (controllers) da aplicação, organizadas por funcionalidade. As views processam requisições HTTP e retornam respostas (HTML, JSON, PDF, XLSX).
+O pacote `app/views/` contém todas as views (controllers) da aplicação, organizadas por domínio (`accounts.py`, `dashboard.py`, `transactions.py`, `exports.py`, `cash_registers.py`, `categories.py`, `churches.py`, `fields.py`, `shepherds.py`, `notifications.py`, `api.py`, `health.py`, `pwa.py` e `helpers.py`). O `app/views/__init__.py` reexporta todos os nomes públicos, mantendo `from . import views` em `app/urls.py` e os imports existentes. As views processam requisições HTTP e retornam respostas (HTML, JSON, PDF, XLSX).
 
 ## Estrutura das Views
 
@@ -446,7 +446,7 @@ Todas requerem `@admin_required`.
 ## Funções Auxiliares
 
 ### `get_transactions_for_user(user)`
-- **Localização**: `app/views.py`
+- **Localização**: `app/views/helpers.py`
 - **Funcionalidade**: 
   - Retorna QuerySet de transações baseado no role
   - **Admin**: Todas as transações
@@ -457,7 +457,7 @@ Todas requerem `@admin_required`.
 ---
 
 ### `_cash_register_totals(queryset, date_from=None, date_to=None)`
-- **Localização**: `app/views.py`
+- **Localização**: `app/views/helpers.py`
 - **Funcionalidade**:
   - Calcula em tempo real os totais de cada caixa ativo sobre o queryset já filtrado e no escopo de permissão do usuário
   - Aplica `date_from`/`date_to` ao queryset e oculta caixas cujo período (`start_date`/`end_date`) não intersecta o filtro

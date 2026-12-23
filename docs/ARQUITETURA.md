@@ -20,13 +20,13 @@ O Nations Flow segue uma arquitetura **MVC (Model-View-Controller)** adaptada ao
 
 ### 2. Camada de Aplicação (Backend)
 
-#### Views (`app/views.py`)
+#### Views (`app/views/`)
 - Processamento de requisições HTTP
 - Lógica de negócio
 - Integração com modelos
 - Geração de respostas (HTML, JSON, PDF, XLSX)
 
-#### Forms (`app/forms.py`)
+#### Forms (`app/forms/`)
 - Validação de dados de entrada
 - Widgets customizados
 - Regras de negócio de formulários

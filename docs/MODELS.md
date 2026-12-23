@@ -158,7 +158,7 @@ Agrupa categorias para calcular os totais financeiros por caixa. Os valores são
 **Relacionamentos:**
 - Many-to-Many com `Category` (uma categoria pode estar em vários caixas; um caixa tem 1+ categorias)
 
-**Totais calculados** (helper `_cash_register_totals(queryset, date_from=None, date_to=None)` em `app/views.py`):
+**Totais calculados** (helper `_cash_register_totals(queryset, date_from=None, date_to=None)` em `app/views/helpers.py`):
 - `total_transactions`, `total_income`, `total_expense`, `balance_pix`, `balance_cash`, `balance_total`
 - Considera apenas transações cujas categorias pertencem ao caixa
 - Categoria presente em vários caixas é contabilizada em todos
