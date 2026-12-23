@@ -128,8 +128,6 @@ def transaction_list(request):
         shepherds = Shepherd.objects.filter(is_active=True)
         users = User.objects.exclude(email=settings.SYSTEM_HIDDEN_EMAIL).order_by(
             'first_name', 'last_name')
-        print(f"DEBUG VIEW - Usuários carregados: {users.count()}")
-        print(f"DEBUG VIEW - Usuário atual é admin: {request.user.is_admin()}")
         if selected_fields:
             churches = churches.filter(field_id__in=selected_fields)
         if selected_shepherds:
@@ -259,14 +257,12 @@ def transaction_list_api(request):
             church__is_active=True,
             church__field__is_active=True,
         )
-        print(f"DEBUG API - Usuário admin: {transactions.count()} transações totais")
     elif request.user.is_supervisor():
         transactions = get_transactions_for_user(request.user).filter(
             category__is_active=True,
             church__is_active=True,
             church__field__is_active=True,
         )
-        print(f"DEBUG API - Usuário supervisor: {transactions.count()} transações de tesoureiros")
     else:
         # Tesoureiro: ver apenas transações criadas por ele
         transactions = Transaction.objects.filter(
@@ -275,8 +271,6 @@ def transaction_list_api(request):
             church__is_active=True,
             church__field__is_active=True,
         )
-        print(
-            f"DEBUG API - Usuário tesoureiro: {transactions.count()} transações do próprio usuário")
 
     # Filtros (usando getlist para múltiplas seleções)
     search = request.GET.get('search', '')
@@ -292,12 +286,6 @@ def transaction_list_api(request):
     sort = request.GET.get('sort', 'newest')
     if sort not in ('newest', 'oldest'):
         sort = 'newest'
-
-    # Debug para filtros
-    print(f"DEBUG API - search: {search}")
-    print(f"DEBUG API - shepherds: {selected_shepherds}")
-    print(f"DEBUG API - users: {selected_users}")
-    print(f"DEBUG API - request.GET: {dict(request.GET)}")
 
     # Definir datas padrão se não fornecidas
     today = date.today()
@@ -346,10 +334,7 @@ def transaction_list_api(request):
         transactions = transactions.filter(church_id__in=selected_churches)
 
     if selected_shepherds:
-        print(f"DEBUG API - Aplicando filtro de pastores: {selected_shepherds}")
-        print(f"DEBUG API - Transações antes do filtro: {transactions.count()}")
         transactions = transactions.filter(church__shepherd_id__in=selected_shepherds)
-        print(f"DEBUG API - Após filtro de pastores: {transactions.count()} transações")
 
     if selected_users:
         transactions = filter_transactions_by_selected_users(transactions, request, selected_users)
@@ -550,9 +535,6 @@ def transaction_summary_api(request):
         if selected_users:
             filtered = filter_transactions_by_selected_users(filtered, request, selected_users)
     except Exception as e:
-        import traceback
-        print(f"Erro ao aplicar filtros na API de resumo: {e}")
-        print(traceback.format_exc())
         # Retornar erro ao invés de quebrar
         return JsonResponse({'error': f'Erro ao processar filtros: {str(e)}'}, status=500)
 
@@ -756,12 +738,11 @@ def transaction_create(request):
                         created_by=request.user
                     )
                     messages.success(request, 'Transação criada com sucesso e lembrete criado!')
-                except Exception as e:
+                except Exception:
                     messages.success(
                         request,
                         'Transação criada com sucesso, mas houve um erro ao criar o lembrete.'
                     )
-                    print(f"Erro ao criar lembrete: {e}")
             else:
                 messages.success(request, 'Transação criada com sucesso!')
 
@@ -896,13 +877,12 @@ def transaction_edit(request, pk):
                         created_by=request.user
                     )
                     messages.success(request, 'Transação atualizada com sucesso e lembrete criado!')
-                except Exception as e:
+                except Exception:
                     messages.success(
                         request,
                         'Transação atualizada com sucesso, mas houve um erro ao criar '
                         'o lembrete.'
                     )
-                    print(f"Erro ao criar lembrete: {e}")
             else:
                 messages.success(request, 'Transação atualizada com sucesso!')
 
