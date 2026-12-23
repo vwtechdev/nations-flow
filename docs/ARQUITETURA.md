@@ -26,7 +26,7 @@ O Nations Flow segue uma arquitetura **MVC (Model-View-Controller)** adaptada ao
 - Integração com modelos
 - Geração de respostas (HTML, JSON, PDF, XLSX)
 
-#### Forms (`app/forms.py`)
+#### Forms (`app/forms/`)
 - Validação de dados de entrada
 - Widgets customizados
 - Regras de negócio de formulários

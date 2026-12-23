@@ -2,7 +2,7 @@
 
 ## Visão Geral
 
-O arquivo `app/forms.py` contém todos os formulários Django da aplicação. Os formulários são responsáveis por validação de dados, renderização de widgets e processamento de dados de entrada.
+O pacote `app/forms/` contém todos os formulários Django da aplicação, organizados por domínio (`fields.py`, `churches.py`, `shepherds.py`, `categories.py`, `cash_registers.py`, `users.py`, `transactions.py`, `notifications.py`, `widgets.py`). O `app/forms/__init__.py` reexporta todos os nomes públicos, mantendo os imports existentes (`from app.forms import ...`). Os formulários são responsáveis por validação de dados, renderização de widgets e processamento de dados de entrada.
 
 ## Formulários Principais
 
