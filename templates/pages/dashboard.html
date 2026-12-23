@@ -708,12 +708,12 @@ document.addEventListener('DOMContentLoaded', function() {
     if (chartFilterForm) {
         chartFilterForm.addEventListener('submit', function(e) {
             e.preventDefault();
-            fetchSummaryAndRender(readFiltersFromForm()).catch(err => console.error(err));
+            fetchSummaryAndRender(readFiltersFromForm()).catch(() => {});
             updateFilterBadges();
             collapseMobileFilters();
         });
         chartFilterForm.addEventListener('filters:applied', function(e) {
-            fetchSummaryAndRender(readFiltersFromForm()).catch(err => console.error(err));
+            fetchSummaryAndRender(readFiltersFromForm()).catch(() => {});
             updateFilterBadges();
             collapseMobileFilters();
         });
@@ -722,7 +722,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const typeDesktop = document.getElementById('typeFilter');
         if (typeDesktop) {
             typeDesktop.addEventListener('change', function() {
-                fetchSummaryAndRender(readFiltersFromForm()).catch(err => console.error(err));
+                fetchSummaryAndRender(readFiltersFromForm()).catch(() => {});
                 updateFilterBadges();
             });
         }
@@ -741,7 +741,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (startMobile && !startMobile.value) startMobile.value = start;
         if (endMobile && !endMobile.value) endMobile.value = end;
 
-        fetchSummaryAndRender(readFiltersFromForm()).catch(err => console.error('Erro ao carregar dados do dashboard:', err));
+        fetchSummaryAndRender(readFiltersFromForm()).catch(() => {});
         updateFilterBadges();
     })();
     
