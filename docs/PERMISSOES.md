@@ -43,7 +43,7 @@ O Nations Flow implementa um sistema de permissões baseado em **roles (funçõe
 
 > **Nota:** se `is_owner=True` em mais de um usuário, todos os owners têm os mesmos privilégios de gestão, mas cada owner é protegido contra os demais admins (apenas superuser gerencia um owner).
 
-#### Helper `_can_manage_user` (`app/views.py`)
+#### Helper `_can_manage_user` (`app/views/accounts.py`)
 
 Lógica central das restrições entre administradores, aplicada em `user_edit`, `user_delete`, `user_activate` e `user_reset_password`:
 
@@ -250,7 +250,7 @@ else:
 
 ## Função `get_transactions_for_user(user)`
 
-**Localização**: `app/views.py`
+**Localização**: `app/views/helpers.py`
 
 **Funcionalidade:**
 Retorna QuerySet de transações baseado no role do usuário.

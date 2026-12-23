@@ -40,7 +40,7 @@ O Nations Flow é um sistema web desenvolvido em Django para gerenciar as finan�
 nations-flow/
 ├── app/                    # Aplicação principal Django
 │   ├── models.py          # Modelos de dados
-│   ├── views.py           # Views e lógica de negócio
+│   ├── views/             # Views por domínio (reexportadas em __init__.py)
 │   ├── forms/             # Formulários por domínio (reexportados em __init__.py)
 │   ├── urls.py            # Rotas da aplicação
 │   ├── decorators.py      # Decorators de permissão
