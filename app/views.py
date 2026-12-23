@@ -2413,16 +2413,6 @@ def transaction_export_pdf(request):
 
     print(f"DEBUG - Total final de transações: {transactions.count()}")
 
-    # Calcular totais
-    total_transactions = transactions.count()
-    total_income = transactions.filter(type='income').aggregate(total=Sum('value'))['total'] or 0
-    total_expense = transactions.filter(type='expense').aggregate(total=Sum('value'))['total'] or 0
-    balance = total_income - total_expense
-
-    # Separar saldo em caixa (dinheiro) e PIX (categorias com is_pix)
-    balance_pix = _calc_balance_pix(transactions)
-    balance_cash = float(balance) - balance_pix
-
     # Totais por caixa (respeitam filtros, período de funcionamento e escopo de permissão)
     cash_register_totals = _cash_register_totals(transactions, date_from, date_to)
 
@@ -2578,25 +2568,6 @@ def transaction_export_pdf(request):
         for filter_info in filters_applied:
             elements.append(Paragraph(f"• {filter_info}", subtitle_style))
         elements.append(Spacer(1, 10))
-
-    # Informações do relatório
-    report_info = [
-        f"Total de Transações: {total_transactions}",
-        f"Total de Entradas: R$ {total_income:,.2f}".replace(
-            ',', 'X').replace('.', ',').replace('X', '.'),
-        f"Total de Saídas: R$ {total_expense:,.2f}".replace(
-            ',', 'X').replace('.', ',').replace('X', '.'),
-        f"Saldo: R$ {balance:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.'),
-        f"Saldo em Caixa: R$ {balance_cash:,.2f}".replace(
-            ',', 'X').replace('.', ',').replace('X', '.'),
-        f"Saldo em PIX: R$ {balance_pix:,.2f}".replace(
-            ',', 'X').replace('.', ',').replace('X', '.'),
-    ]
-
-    for info in report_info:
-        elements.append(Paragraph(info, subtitle_style))
-
-    elements.append(Spacer(1, 10))
 
     # Resumo por caixa (mesmos filtros e escopo das transações exportadas)
     def _format_currency(value):
