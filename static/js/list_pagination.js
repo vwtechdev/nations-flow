@@ -121,8 +121,7 @@ class ListPagination {
             const data = await resp.json();
             this.render(data.items, data.pagination);
             this.updateUrl();
-        } catch (err) {
-            console.error('ListPagination error:', err);
+        } catch {
             this.showError();
         }
     }
