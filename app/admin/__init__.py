@@ -3,8 +3,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import ValidationError
 
-from .models import (AccessLog, CashRegister, Category, Church, Field, Notification, Shepherd,
-                     Transaction, User)
+from ..models import (AccessLog, CashRegister, Category, Church, Field, Notification, Shepherd,
+                      Transaction, User)
 
 
 # Formulário personalizado para Transaction com validação de tamanho
