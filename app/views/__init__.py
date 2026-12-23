@@ -9,7 +9,6 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
-from django.contrib.staticfiles.storage import staticfiles_storage
 from django.db.models import Count, Max, Min, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -37,6 +36,7 @@ from .health import health_check, serve_protected_media  # noqa: F401
 from .helpers import (_aggregate_by_category, _calc_balance_pix, _cash_register_totals,
                       _format_cash_register_period, _paginate_queryset, _parse_filter_date,
                       filter_transactions_by_selected_users, get_transactions_for_user)
+from .pwa import pwa_manifest, pwa_sw  # noqa: F401
 
 # Função helper para obter transações baseado no role do usuário
 
@@ -3374,61 +3374,6 @@ def get_today_notifications(request):
     }, status=405)
 
 # Health Check para monitoramento
-
-
-@require_http_methods(["GET"])
-def pwa_manifest(request):
-    """Web App Manifest para PWA (instalação no mobile)"""
-    manifest = {
-        "name": "Nations Flow",
-        "short_name": "Nations Flow",
-        "description": "Sistema de gestão financeira para igrejas",
-        "lang": "pt-br",
-        "start_url": "/",
-        "scope": "/",
-        "display": "standalone",
-        "orientation": "portrait",
-        "theme_color": "#673ab7",
-        "background_color": "#673ab7",
-        "icons": [
-            {
-                "src": staticfiles_storage.url("img/icon-mobile.png"),
-                "sizes": "192x192",
-                "type": "image/png",
-                "purpose": "any maskable"
-            },
-            {
-                "src": staticfiles_storage.url("img/icon-mobile.png"),
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "any maskable"
-            },
-            {
-                "src": staticfiles_storage.url("img/icon-mobile.png"),
-                "sizes": "512x512",
-                "type": "image/png",
-                "purpose": "any"
-            }
-        ],
-        "screenshots": [
-            {
-                "src": staticfiles_storage.url("img/icon-mobile.png"),
-                "sizes": "512x512",
-                "type": "image/png"
-            }
-        ]
-    }
-    response = JsonResponse(manifest, content_type='application/manifest+json')
-    response['Cache-Control'] = 'no-cache'
-    return response
-
-
-@require_http_methods(["GET"])
-def pwa_sw(request):
-    """Service Worker da PWA (escopo raiz, fora de /static/)"""
-    response = render(request, 'pwa/sw.js', content_type='application/javascript')
-    response['Cache-Control'] = 'no-cache'
-    return response
 
 
 # =============================================================================
