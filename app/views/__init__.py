@@ -27,13 +27,13 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from .decorators import admin_or_treasurer_required, admin_required, password_changed_required
-from .forms import (CashRegisterForm, CategoryForm, ChangePasswordForm, ChurchForm,
-                    EmailAuthenticationForm, FieldForm, NotificationForm, ShepherdForm,
-                    TransactionForm, UserForm)
-from .models import (AccessLog, CashRegister, Category, Church, Field, Notification, Shepherd,
-                     ShepherdHistory, Transaction, User, log_action)
-from .search import search_q
+from ..decorators import admin_or_treasurer_required, admin_required, password_changed_required
+from ..forms import (CashRegisterForm, CategoryForm, ChangePasswordForm, ChurchForm,
+                     EmailAuthenticationForm, FieldForm, NotificationForm, ShepherdForm,
+                     TransactionForm, UserForm)
+from ..models import (AccessLog, CashRegister, Category, Church, Field, Notification, Shepherd,
+                      ShepherdHistory, Transaction, User, log_action)
+from ..search import search_q
 
 
 # Função helper para obter transações baseado no role do usuário
