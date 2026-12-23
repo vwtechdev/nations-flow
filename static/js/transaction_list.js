@@ -521,8 +521,7 @@ window.loadTransactions = function() {
             }
             saveFiltersToStorage();
         })
-        .catch(error => {
-            console.error('Transaction list error:', error);
+        .catch(() => {
             transactionsTable.innerHTML = `
                 <div class="text-center py-4">
                     <i class="bi bi-exclamation-triangle display-1 text-danger"></i>
@@ -622,8 +621,7 @@ function exportWithLoading(url, type) {
                 }, 300);
             }, 500);
         })
-        .catch(error => {
-            console.error('Erro ao exportar:', error);
+        .catch(() => {
             alert('Erro ao exportar. Tente novamente.');
             modal.hide();
         })
