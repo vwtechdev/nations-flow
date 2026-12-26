@@ -118,6 +118,12 @@ Labels para integração com Traefik (rede externa `proxy`):
 
 O `nginx/nginx.conf` inclui `Content-Security-Policy` permitindo `www.google.com` e `www.gstatic.com` para o reCAPTCHA v3 do login. Se `RECAPTCHA_DOMAIN` for `www.recaptcha.net`, atualize a CSP.
 
+### PWA / Service Worker
+
+- `manifest.json` e `sw.js` são views Django (`app/views/pwa.py`) servidas com `Cache-Control: no-cache`
+- O Nginx serve `/static/` com `expires 1y; immutable`; o service worker usa network-first com revalidação (`cache: 'no-cache'`) e cache versionado
+- Incremente a constante `VERSION` em `templates/pwa/sw.js` (atual `nationsflow-v17`) a cada alteração em `static/`, para o `activate` limpar caches antigos
+
 ## Tarefas Agendadas (Cron)
 
 ### Processamento de Notificações
@@ -206,6 +212,10 @@ Verifica:
    - Verifique `RECAPTCHA_PUBLIC_KEY` e `RECAPTCHA_PRIVATE_KEY`
    - Confirme `FORM_RENDERER = 'django.forms.renderers.TemplatesSetting'` no settings
    - Verifique se templates `django_recaptcha/widget_v3.html` e `includes/js_v3.html` existem
+
+7. **Página ou estático servindo versão antiga (cache do Service Worker)**
+   - Incremente `VERSION` em `templates/pwa/sw.js` ao alterar arquivos em `static/`
+   - Rode `collectstatic` (ou `deploy-nginx.sh`) e, se necessário, limpe o cache/desregistre o service worker no navegador
 
 ## Deploy Automatizado
 
