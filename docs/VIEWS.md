@@ -4,6 +4,21 @@
 
 O pacote `app/views/` contém todas as views (controllers) da aplicação, organizadas por domínio (`accounts.py`, `dashboard.py`, `transactions.py`, `exports.py`, `cash_registers.py`, `categories.py`, `churches.py`, `fields.py`, `shepherds.py`, `notifications.py`, `api.py`, `health.py`, `pwa.py` e `helpers.py`). O `app/views/__init__.py` reexporta todos os nomes públicos, mantendo `from . import views` nos módulos de `app/urls/` e os imports existentes. As views processam requisições HTTP e retornam respostas (HTML, JSON, PDF, XLSX).
 
+## Organização das Rotas (`app/urls/`)
+
+O pacote `app/urls/` contém as rotas da aplicação, organizadas por domínio; o `core/urls.py` continua incluindo `app.urls` sem alterações. Os módulos definem seus `urlpatterns`:
+
+- `dashboard.py`: `/`
+- `accounts.py`: login/logout/troca de senha, usuários e logs de acesso
+- `transactions.py`: CRUD, APIs, bulk actions
+- `exports.py`: exportação PDF/XLSX
+- `api.py`: endpoints AJAX (`/api/churches/`, `/api/category/<id>/`, etc.)
+- `cash_registers.py`, `categories.py`, `churches.py`, `fields.py`, `shepherds.py`, `notifications.py`: CRUDs, APIs de listagem e históricos
+- `health.py`: `/health/` e mídia protegida (`/media/<path:file_path>`, somente com `DEBUG=False`)
+- `pwa.py`: `/manifest.json` e `/sw.js`
+
+O `app/urls/__init__.py` importa os módulos e agrega `urlpatterns` na ordem `dashboard, accounts, transactions, api, exports, cash_registers, categories, churches, fields, shepherds, notifications, health, pwa`, preservando os caminhos e nomes de URL.
+
 ## Estrutura das Views
 
 ### 1. Views de Autenticação
@@ -76,6 +91,7 @@ O pacote `app/views/` contém todas as views (controllers) da aplicação, organ
   - Um card por caixa ativo com os totais calculados (Transações, Entradas, Saídas, Saldo em Caixa, Saldo em PIX, Saldo Total), respeitando filtros e escopo de permissão do usuário
   - Coluna Status com badge Conferido/Pendente
   - Barra de bulk actions (só admin): excluir selecionadas, marcar/desmarcar conferência
+  - Modal de visualização do comprovante em tela cheia (`#proofModal`), usando `ProofViewer` (zoom em imagens e PDF em `iframe`)
   - Datas padrão: mês atual
 
 #### `transaction_list_api(request)`
@@ -86,6 +102,7 @@ O pacote `app/views/` contém todas as views (controllers) da aplicação, organ
 - **Funcionalidade**:
   - API AJAX para paginação de transações
   - Retorna dados paginados (10/20/50 por página via `?per_page=`, padrão 20; `total_pages` mínimo 1)
+  - Ordenação por data via `?sort=` (`newest`, padrão, ou `oldest`; valor inválido cai para `newest`), devolvida em `pagination.sort`
   - Inclui `is_checked` por transação e `cash_registers` com os totais por caixa ativo (calculados sobre o queryset filtrado completo, antes da paginação; respeitam o escopo de permissão)
 
 #### `transaction_summary_api(request)`
@@ -114,7 +131,8 @@ O pacote `app/views/` contém todas as views (controllers) da aplicação, organ
 - **Método**: GET
 - **Permissão**: Admin, Tesoureiro ou Supervisor
 - **Funcionalidade**:
-  - Visualização somente leitura
+  - Visualização somente leitura (reutiliza `transaction_form.html` com o formulário desabilitado)
+  - Reutiliza o visualizador de comprovante em tela cheia (`ProofViewer`)
   - Verifica acesso baseado em role
   - Supervisor pode ver transações de tesoureiros e supervisores dos mesmos campos
 
@@ -126,6 +144,7 @@ O pacote `app/views/` contém todas as views (controllers) da aplicação, organ
 - **Funcionalidade**:
   - Edita transação existente
   - Valida comprovante obrigatório
+  - Mantém o comprovante atual quando nenhum novo arquivo é enviado (`data-current-file`/`data-current-url` no campo `#id_proof`)
   - Opção de criar lembrete
 
 #### `transaction_delete(request, pk)`
@@ -221,6 +240,10 @@ Todas requerem `@admin_required`.
 - **Rota**: `/categories/<pk>/delete/`
 - **Funcionalidade**: Ativa/inativa categoria (toggle `is_active`, não exclui)
 
+#### `category_list_api(request)`
+- **Rota**: `/categories/api/`
+- **Funcionalidade**: API para listagem paginada de categorias (busca `search` por nome); retorna `is_pix`, `mandatory_proof` e status
+
 ---
 
 ### 6. Views de Igrejas
@@ -242,6 +265,14 @@ Todas requerem `@admin_required`.
 #### `church_delete(request, pk)`
 - **Rota**: `/churches/<pk>/delete/`
 - **Funcionalidade**: Ativa/inativa igreja (toggle `is_active`, não exclui; contrato preservado)
+
+#### `church_list_api(request)`
+- **Rota**: `/churches/api/`
+- **Funcionalidade**: API para listagem paginada de igrejas (busca `search` por nome/pastor e filtro `field`)
+
+#### `shepherd_history(request, church_id)`
+- **Rota**: `/churches/<church_id>/shepherd-history/`
+- **Funcionalidade**: Renderiza o histórico de pastores da igreja (`ShepherdHistory`)
 
 ---
 
@@ -288,6 +319,10 @@ Todas requerem `@admin_required`.
   - Força troca de senha
   - Bloqueia reset de `example@example.com`
 
+#### `user_list_api(request)`
+- **Rota**: `/users/api/`
+- **Funcionalidade**: API para listagem paginada de usuários (busca por nome, email ou função; exclui `SYSTEM_HIDDEN_EMAIL`); expõe `can_manage`/`can_toggle_active`
+
 ---
 
 ### 8. Views de Campos
@@ -311,6 +346,10 @@ Todas requerem `@admin_required`.
 #### `field_delete(request, pk)`
 - **Rota**: `/fields/<pk>/delete/`
 - **Funcionalidade**: Ativa/inativa campo (toggle `is_active`, não exclui)
+
+#### `field_list_api(request)`
+- **Rota**: `/fields/api/`
+- **Funcionalidade**: API para listagem paginada de campos (busca `search` por nome; inclui contagem de igrejas)
 
 ---
 
@@ -338,6 +377,14 @@ Todas requerem `@admin_required`.
 - **Rota**: `/shepherds/<pk>/delete/`
 - **Funcionalidade**: Ativa/inativa pastor (toggle `is_active`, não exclui; contrato preservado)
 
+#### `shepherd_history_by_shepherd(request, pk)`
+- **Rota**: `/shepherds/<pk>/history/`
+- **Funcionalidade**: Renderiza o histórico do pastor em todas as igrejas
+
+#### `shepherd_list_api(request)`
+- **Rota**: `/shepherds/api/`
+- **Funcionalidade**: API para listagem paginada de pastores (busca `search` por nome; inclui contagem de igrejas, período e se há contrato)
+
 ---
 
 ### 10. Views de Logs de Acesso
@@ -350,17 +397,26 @@ Todas requerem `@admin_required`.
   - Busca por usuário
   - Exclui logs de `SYSTEM_HIDDEN_EMAIL`
 
+#### `access_log_list_api(request)`
+- **Rota**: `/access-logs/api/`
+- **Permissão**: Apenas Admin
+- **Funcionalidade**: API para listagem paginada de logs com filtros `search`, `date_from` e `date_to` (padrão: mês atual)
+
 ---
 
 ### 11. Views de Notificações
 
-Todas requerem `@admin_required`.
+As views de CRUD e `notification_mark_read` requerem `@admin_required`; `get_today_notifications` usa `@admin_or_treasurer_required` (Admin, Tesoureiro ou Supervisor).
 
 #### `notification_list(request)`
 - **Rota**: `/notifications/`
 - **Funcionalidade**: 
   - Lista notificações criadas pelo usuário logado
   - Busca por título ou mensagem
+
+#### `notification_list_api(request)`
+- **Rota**: `/notifications/api/`
+- **Funcionalidade**: API para listagem paginada das notificações do usuário logado (busca por título/mensagem; inclui status de leitura e repetição)
 
 #### `notification_create(request)`
 - **Rota**: `/notifications/create/`
@@ -390,7 +446,7 @@ Todas requerem `@admin_required`.
 - **Rota**: `/api/notifications/today/`
 - **Método**: GET
 - **Retorno**: JSON
-- **Permissão**: Autenticado
+- **Permissão**: Admin, Tesoureiro ou Supervisor
 - **Funcionalidade**: 
   - Retorna notificações vencidas ou do dia atual
   - Apenas não lidas
@@ -405,6 +461,7 @@ Todas requerem `@admin_required`.
 - **Rota**: `/api/churches/`
 - **Método**: GET
 - **Retorno**: JSON
+- **Permissão**: Admin, Tesoureiro ou Supervisor
 - **Funcionalidade**: 
   - Retorna igrejas filtradas por campo e/ou pastor
   - Respeita permissões do usuário
@@ -413,23 +470,48 @@ Todas requerem `@admin_required`.
 - **Rota**: `/api/churches-by-field/<field_id>/`
 - **Método**: GET
 - **Retorno**: JSON
+- **Permissão**: Admin, Tesoureiro ou Supervisor
 - **Funcionalidade**: Retorna igrejas de um campo específico
 
 #### `shepherds_by_field_api(request, field_id)`
 - **Rota**: `/api/shepherds-by-field/<field_id>/`
 - **Método**: GET
 - **Retorno**: JSON
+- **Permissão**: Admin, Tesoureiro ou Supervisor
 - **Funcionalidade**: Retorna pastores de um campo específico
 
 #### `category_info_api(request, category_id)`
 - **Rota**: `/api/category/<category_id>/`
 - **Método**: GET
 - **Retorno**: JSON
-- **Funcionalidade**: Retorna informações da categoria (incluindo `mandatory_proof`)
+- **Permissão**: Admin, Tesoureiro ou Supervisor
+- **Funcionalidade**: Retorna informações da categoria (`id`, `name`, `mandatory_proof`)
 
 ---
 
-### 13. Health Check
+### 13. PWA e Mídia Protegida
+
+#### `pwa_manifest(request)`
+- **Rota**: `/manifest.json`
+- **Método**: GET
+- **Permissão**: Pública
+- **Funcionalidade**: Retorna o Web App Manifest (instalação no mobile) com `Cache-Control: no-cache`
+
+#### `pwa_sw(request)`
+- **Rota**: `/sw.js`
+- **Método**: GET
+- **Permissão**: Pública
+- **Funcionalidade**: Renderiza `templates/pwa/sw.js` (service worker com escopo raiz) com `Cache-Control: no-cache`
+
+#### `serve_protected_media(request, file_path)`
+- **Rota**: `/media/<path:file_path>` (registrada apenas com `DEBUG=False`)
+- **Método**: GET
+- **Permissão**: Autenticado, senha alterada
+- **Funcionalidade**: Entrega arquivos de mídia via `X-Accel-Redirect` para o nginx; bloqueia caminhos absolutos e `..`
+
+---
+
+### 14. Health Check
 
 #### `health_check(request)`
 - **Rota**: `/health/`
