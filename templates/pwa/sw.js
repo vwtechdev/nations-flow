@@ -8,7 +8,7 @@
 
    IMPORTANTE: ao alterar estáticos, incremente VERSION para forçar a
    limpeza do cache antigo nos clientes (o activate só apaga chaves != VERSION). */
-const VERSION = 'nationsflow-v16';
+const VERSION = 'nationsflow-v17';
 const OFFLINE_URL = '{% static "offline.html" %}';
 
 const PRECACHE_ASSETS = [
@@ -16,6 +16,7 @@ const PRECACHE_ASSETS = [
     '{% static "css/responsive_tables.css" %}',
     '{% static "js/index.js" %}',
     '{% static "js/filters_form.js" %}',
+    '{% static "js/proof_viewer.js" %}',
     '{% static "js/transaction_list.js" %}',
     '{% static "js/login.js" %}',
     '{% static "img/icon.svg" %}',
