@@ -1,6 +1,8 @@
+import tempfile
 from datetime import date
 
-from django.test import Client, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from app.models import (CashRegister, Category, Church, Field, Notification, Shepherd, Transaction,
@@ -106,6 +108,16 @@ class AuthenticatedViewSmokeTests(ViewTestBase):
         for route, args in routes:
             response = self.client.get(reverse(route, args=args))
             self.assertEqual(response.status_code, 200, route)
+
+    def test_transaction_edit_marks_current_proof_for_js_validation(self):
+        with tempfile.TemporaryDirectory() as media_root, \
+                override_settings(MEDIA_ROOT=media_root):
+            self.transaction.proof = SimpleUploadedFile('comprovante.png', b'imagem')
+            self.transaction.save()
+            response = self.client.get(
+                reverse('transaction_edit', args=[self.transaction.pk]))
+            self.assertContains(
+                response, f'data-current-file="{self.transaction.proof.name}"')
 
     def test_list_and_ajax_apis(self):
         routes = [
