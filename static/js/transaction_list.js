@@ -1181,64 +1181,24 @@ function updateFilterAlert(currentFilters) {
 // Função para carregar e exibir o conteúdo do comprovante
 function loadProofContent(proofUrl) {
     const proofContent = document.getElementById('proofContent');
-    
-    proofContent.innerHTML = `
-        <div class="text-center py-4">
-            <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Carregando...</span>
-            </div>
-            <p class="mt-2 text-muted">Carregando anexo...</p>
-        </div>
-    `;
-    
+    if (!proofContent) return;
+
+    ProofViewer.showLoading(proofContent, 'Carregando anexo...');
+
     const fileName = getProofFileName(proofUrl);
     const fileExtension = fileName.split('.').pop().toLowerCase();
-    
+
     if (['jpg', 'jpeg', 'png'].includes(fileExtension)) {
-        const img = document.createElement('img');
-        img.src = proofUrl;
-        img.className = 'preview-img';
-        img.style.maxHeight = '400px';
-        img.alt = 'Anexo';
-        
-        img.onload = function() {
-            proofContent.innerHTML = '';
-            proofContent.style.cssText = '';
-            proofContent.className = 'd-flex align-items-center justify-content-center';
-            proofContent.style.minHeight = '350px';
-            proofContent.appendChild(img);
-        };
-        
-        img.onerror = function() {
-            showProofError('Erro ao carregar a imagem');
-        };
-        
+        ProofViewer.showImage(proofContent, proofUrl, { alt: 'Anexo' });
     } else if (fileExtension === 'pdf') {
-        proofContent.style.cssText = '';
-        proofContent.className = '';
-        proofContent.innerHTML = `
-            <iframe src="${proofUrl}" class="w-100" style="height:400px; border:1px solid #e9ecef; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.1);"></iframe>
-        `;
-        
+        ProofViewer.showPdf(proofContent, proofUrl);
     } else {
-        proofContent.innerHTML = `
-            <div class="text-center py-4">
-                <i class="bi bi-file-earmark-text text-muted" style="font-size: 4rem;"></i>
-                <p class="mt-2 text-muted">Visualização não disponível para este tipo de arquivo</p>
-                <p class="text-muted"><small>Use o botão de download para abrir o arquivo</small></p>
-            </div>
-        `;
+        ProofViewer.showUnsupported(proofContent);
     }
 }
 
 // Função para mostrar erro ao carregar comprovante
 function showProofError(message) {
     const proofContent = document.getElementById('proofContent');
-    proofContent.innerHTML = `
-        <div class="text-center py-4">
-            <i class="bi bi-exclamation-triangle text-danger" style="font-size: 4rem;"></i>
-            <p class="mt-2 text-danger">${message}</p>
-            <p class="text-muted"><small>Verifique se o arquivo ainda existe ou tente novamente</small></p>
-        </div>
-    `;
+    if (proofContent) ProofViewer.showError(proofContent, message);
 }
