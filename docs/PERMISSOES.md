@@ -84,7 +84,8 @@ def _can_manage_user(request_user, target, action):
 - Sim: Visualizar cards por caixa (totais restritos às suas próprias transações permitidas)
 - Não: Gerenciar usuários, campos, igrejas, pastores, categorias ou caixas
 - Não: Logs de acesso
-- Não: Notificações
+- Não: Gerenciar notificações (apenas admin)
+- Sim: Visualizar notificações do dia via `/api/notifications/today/`
 - Sim: Filtros limitados (sem filtro por usuário)
 
 **Restrições:**
@@ -117,7 +118,8 @@ def _can_manage_user(request_user, target, action):
 - Sim: Visualizar cards por caixa (totais restritos às transações permitidas pelo escopo do supervisor)
 - Não: Gerenciar usuários, campos, igrejas, pastores, categorias ou caixas
 - Não: Logs de acesso
-- Não: Notificações
+- Não: Gerenciar notificações (apenas admin)
+- Sim: Visualizar notificações do dia via `/api/notifications/today/`
 - Sim: Filtros limitados (pode filtrar por usuário: ele mesmo, tesoureiros ou supervisores dos mesmos campos)
 
 **Lógica de Acesso:**
