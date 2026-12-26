@@ -10,8 +10,8 @@ Este diretório contém a documentação completa do sistema Nations Flow. Use e
 **Visão geral do projeto**
 - Introdução ao sistema
 - Tecnologias utilizadas
-- Estrutura do projeto
-- Funcionalidades principais
+- Estrutura do projeto (pacotes internos `views/`, `forms/`, `admin/`, `urls/`)
+- Funcionalidades principais (incluindo visualizador de comprovantes e PWA)
 - Links para outros documentos
 
 ### 2. [ARQUITETURA.md](ARQUITETURA.md)
@@ -36,6 +36,7 @@ Este diretório contém a documentação completa do sistema Nations Flow. Use e
 ### 4. [VIEWS.md](VIEWS.md)
 **Views e controllers**
 - Todas as views do sistema
+- Organização das rotas no pacote `app/urls/`
 - Rotas e permissões
 - Funcionalidades de cada view
 - Padrões de resposta
@@ -83,6 +84,7 @@ Este diretório contém a documentação completa do sistema Nations Flow. Use e
 **Comandos de gerenciamento**
 - Comandos Django padrão
 - Comandos customizados
+- Testes e lint
 - Comandos Docker
 - Exemplos de uso
 
