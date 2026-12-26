@@ -204,6 +204,7 @@ Validações de senha forte:
 - Em edição, mostra arquivo atual
 - Help text com nome e tamanho do arquivo atual
 - Campo não obrigatório se já há arquivo
+- No template, o input `#id_proof` recebe `data-current-file`/`data-current-url`, usados por `validateProofForCategory()` para reconhecer o comprovante atual (sem exigir novo upload)
 
 **Validações:**
 
