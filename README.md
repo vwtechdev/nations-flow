@@ -78,15 +78,18 @@ docker-compose exec web python manage.py process_repeat_notifications
 nations-flow/
 ├── app/                    # Aplicação principal
 │   ├── models.py          # Modelos do banco
-│   ├── views.py           # Views do sistema
-│   ├── forms.py           # Formulários
-│   ├── urls.py            # URLs da app
+│   ├── views/             # Views por domínio (reexportadas em __init__.py)
+│   ├── forms/             # Formulários por domínio (reexportados em __init__.py)
+│   ├── admin/             # Registro do Django Admin por modelo
+│   ├── urls/              # Rotas por domínio (urlpatterns em __init__.py)
 │   ├── decorators.py      # Decorators de permissão
 │   ├── backends.py        # Backend de autenticação por email
 │   ├── middleware.py      # Middleware customizado
 │   ├── search.py          # Busca case/acento-insensível
+│   ├── context_processors.py # Context processors (ex.: WHATSAPP_GROUP_URL)
 │   ├── templatetags/      # Template tags customizadas
 │   ├── management/commands/  # Comandos customizados
+│   ├── tests/             # Testes automatizados
 │   └── migrations/        # Migrações do banco
 ├── core/                  # Configurações Django (projeto)
 │   ├── settings.py        # Configurações produção (PostgreSQL + Redis)
@@ -111,8 +114,9 @@ nations-flow/
 ### Funcionalidades
 
 - **Dashboard**: Visão geral das finanças (apenas admin), saldos separados em Caixa e PIX
-- **Transações**: CRUD de entradas/saídas com comprovante (upload ≤1MB), validação por categoria, filtro e badge de Status (Conferido/Pendente), conferência em lote (apenas admin)
+- **Transações**: CRUD de entradas/saídas com comprovante (upload ≤1MB), validação por categoria, visualização do comprovante em tela cheia com zoom para imagens (PDF em visualizador), filtro e badge de Status (Conferido/Pendente), conferência em lote (apenas admin)
 - **Categorias**: CRUD com flags `mandatory_proof` (anexo obrigatório) e `is_pix` (compõe o saldo PIX)
+- **Caixas**: Agrupamento de categorias com totais calculados em tempo real (CRUD admin-only), período opcional de funcionamento e resumo em PDF/XLSX
 - **Campos**: CRUD de divisão geográfica
 - **Igrejas**: CRUD vinculado a Campo + Pastor, com contrato (upload)
 - **Pastores**: CRUD independente, com contrato (upload) e histórico por igreja
@@ -121,6 +125,7 @@ nations-flow/
 - **Relatórios**: Exportação PDF (ReportLab) e XLSX (openpyxl)
 - **Logs de Acesso**: Auditoria de login/logout/ações (exceto superusers)
 - **Health Check**: Endpoint `/health/`
+- **PWA**: Manifest e service worker dinâmicos (offline mínimo) com cache versionado
 
 ### Permissões (Roles)
 
