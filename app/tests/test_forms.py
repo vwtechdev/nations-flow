@@ -375,6 +375,52 @@ class TransactionFormTests(FormBaseTestCase):
         self.assertEqual(form.initial['date'], '2025-12-05')
         self.assertIn('value="2025-12-05"', str(form['date']))
 
+    def test_edit_mandatory_proof_with_existing_file_is_valid(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as media_root, \
+                override_settings(MEDIA_ROOT=media_root):
+            mandatory_category = Category.objects.create(
+                name='Com Comprovante', mandatory_proof=True)
+            transaction = Transaction.objects.create(
+                type='income',
+                category=mandatory_category,
+                value=100,
+                date=date.today(),
+                user=self.admin,
+                church=self.church,
+                proof=SimpleUploadedFile('comprovante.png', b'imagem'),
+            )
+            form = TransactionForm(
+                self._base_data(category=mandatory_category.pk),
+                {},
+                instance=transaction,
+                user=self.admin,
+            )
+            self.assertTrue(form.is_valid(), form.errors)
+            saved = form.save()
+            self.assertTrue(saved.proof)
+
+    def test_edit_changing_to_mandatory_category_without_proof_is_invalid(self):
+        transaction = Transaction.objects.create(
+            type='income',
+            category=self.category,
+            value=100,
+            date=date.today(),
+            user=self.admin,
+            church=self.church,
+        )
+        mandatory_category = Category.objects.create(
+            name='Com Comprovante', mandatory_proof=True)
+        form = TransactionForm(
+            self._base_data(category=mandatory_category.pk),
+            {},
+            instance=transaction,
+            user=self.admin,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn('proof', form.errors)
+
 
 class EmailAuthenticationFormTests(FormBaseTestCase):
     @override_settings(DEBUG=True)
