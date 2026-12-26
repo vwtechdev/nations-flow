@@ -42,7 +42,7 @@ nations-flow/
 │   ├── models.py          # Modelos de dados
 │   ├── views/             # Views por domínio (reexportadas em __init__.py)
 │   ├── forms/             # Formulários por domínio (reexportados em __init__.py)
-│   ├── urls.py            # Rotas da aplicação
+│   ├── urls/              # Rotas por domínio (urlpatterns em __init__.py)
 │   ├── decorators.py      # Decorators de permissão
 │   ├── middleware.py      # Middlewares customizados
 │   ├── backends.py        # Backend de autenticação
