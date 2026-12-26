@@ -42,11 +42,13 @@ nations-flow/
 │   ├── models.py          # Modelos de dados
 │   ├── views/             # Views por domínio (reexportadas em __init__.py)
 │   ├── forms/             # Formulários por domínio (reexportados em __init__.py)
+│   ├── admin/             # Registro do Django Admin por modelo
 │   ├── urls/              # Rotas por domínio (urlpatterns em __init__.py)
 │   ├── decorators.py      # Decorators de permissão
 │   ├── middleware.py      # Middlewares customizados
 │   ├── backends.py        # Backend de autenticação
 │   ├── search.py          # Busca case/acento-insensível
+│   ├── context_processors.py # Context processors (ex.: WHATSAPP_GROUP_URL)
 │   ├── templatetags/      # Template tags customizadas
 │   ├── migrations/        # Migrações do banco de dados
 │   ├── tests/             # Testes automatizados
@@ -75,6 +77,7 @@ nations-flow/
 - Categorização de transações
 - Anexo de comprovantes (PDF, JPG, PNG)
 - Validação de comprovantes obrigatórios por categoria
+- Visualização de comprovante em tela cheia com zoom para imagens (PDF em visualizador)
 - Filtros avançados (data, categoria, tipo, status, campo, igreja, pastor, usuário)
 - Conferência de caixa: marcação em lote como Conferido/Pendente (apenas admin)
 
@@ -111,6 +114,11 @@ nations-flow/
 - Inclusão do resumo por caixa (PDF e aba própria no XLSX)
 - Aplicação de filtros nas exportações
 
+### 7. PWA
+- Manifest e service worker dinâmicos (offline mínimo)
+- Estratégias network-first com fallback offline/cache
+- Cache versionado (`VERSION` em `templates/pwa/sw.js`), incrementado a cada alteração em `static/`
+
 ## Próximos Passos
 
 Consulte os documentos específicos para informações detalhadas:
@@ -121,3 +129,5 @@ Consulte os documentos específicos para informações detalhadas:
 - [Sistema de Permissões](PERMISSOES.md) - Controle de acesso
 - [APIs e Endpoints](API.md) - Endpoints AJAX e APIs
 - [Deploy e Configuração](DEPLOY.md) - Guia de instalação e deploy
+- [Comandos de Gerenciamento](COMANDOS.md) - Comandos Django, Docker e testes/lint
+- [Índice da Documentação](INDICE.md) - Navegação completa
