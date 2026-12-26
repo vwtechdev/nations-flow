@@ -26,6 +26,7 @@ O Nations Flow expõe várias APIs para comunicação AJAX e integração. As AP
 - `user` (int, opcional): ID do usuário (apenas admin)
 - `page` (int, opcional): Número da página (padrão: 1)
 - `per_page` (int, opcional): Itens por página, um de `10`, `20` ou `50` (padrão: 20; valores inválidos caem para 20)
+- `sort` (string, opcional): Ordenação por data: `newest` (padrão) ou `oldest` (valores inválidos caem para `newest`)
 
 **Resposta JSON:**
 ```json
@@ -57,7 +58,8 @@ O Nations Flow expõe várias APIs para comunicação AJAX e integração. As AP
     "has_previous": false,
     "has_next": true,
     "previous_page": null,
-    "next_page": 2
+    "next_page": 2,
+    "sort": "newest"
   },
   "cash_registers": [
     {
@@ -88,9 +90,7 @@ O Nations Flow expõe várias APIs para comunicação AJAX e integração. As AP
 fetch('/transactions/api/?page=1&category=1&type=income')
   .then(response => response.json())
   .then(data => {
-    console.log(data.transactions);
-    console.log(data.pagination);
-    console.log(data.cash_registers);
+    // data.transactions, data.pagination (inclui sort) e data.cash_registers
   });
 ```
 
@@ -301,7 +301,7 @@ fetch('/transactions/api/?page=1&category=1&type=income')
 
 **Descrição**: Retorna igrejas filtradas por campo e/ou pastor
 
-**Permissão**: Autenticado
+**Permissão**: Admin, Tesoureiro ou Supervisor
 
 **Parâmetros de Query:**
 - `field` (int, opcional): ID do campo
@@ -328,9 +328,7 @@ fetch('/transactions/api/?page=1&category=1&type=income')
 fetch('/api/churches/?field=1')
   .then(response => response.json())
   .then(data => {
-    data.churches.forEach(church => {
-      console.log(church.name);
-    });
+    // data.churches: [{ id, name }, ...]
   });
 ```
 
@@ -340,7 +338,7 @@ fetch('/api/churches/?field=1')
 
 **Descrição**: Retorna igrejas de um campo específico com detalhes
 
-**Permissão**: Autenticado (verifica permissão do campo)
+**Permissão**: Admin, Tesoureiro ou Supervisor (não-admin exige permissão no campo)
 
 **Resposta JSON:**
 ```json
@@ -370,7 +368,7 @@ fetch('/api/churches/?field=1')
 
 **Descrição**: Retorna pastores de um campo específico
 
-**Permissão**: Autenticado (verifica permissão do campo)
+**Permissão**: Admin, Tesoureiro ou Supervisor (não-admin exige permissão no campo)
 
 **Resposta JSON:**
 ```json
@@ -402,7 +400,7 @@ fetch('/api/churches/?field=1')
 
 **Descrição**: Retorna informações de uma categoria específica
 
-**Permissão**: Autenticado
+**Permissão**: Admin, Tesoureiro ou Supervisor
 
 **Resposta JSON:**
 ```json
@@ -436,7 +434,7 @@ fetch('/api/category/1/')
 
 **Descrição**: Retorna notificações vencidas ou do dia atual que não foram lidas
 
-**Permissão**: Autenticado
+**Permissão**: Admin, Tesoureiro ou Supervisor
 
 **Resposta JSON:**
 ```json
@@ -467,10 +465,7 @@ fetch('/api/notifications/today/')
   .then(response => response.json())
   .then(data => {
     if (data.success && data.count > 0) {
-      // Mostrar notificações
-      data.notifications.forEach(notification => {
-        console.log(notification.title);
-      });
+      // Mostrar notificações: data.notifications
     }
   });
 ```
@@ -516,7 +511,7 @@ fetch('/notifications/1/mark-read/', {
   .then(response => response.json())
   .then(data => {
     if (data.success) {
-      console.log('Notificação marcada como lida');
+      // Atualizar interface (notificação marcada como lida)
     }
   });
 ```
@@ -602,12 +597,26 @@ fetch('/health/')
   .then(response => response.json())
   .then(data => {
     if (data.status === 'healthy') {
-      console.log('Sistema operacional');
+      // Sistema operacional
     } else {
-      console.error('Sistema com problemas:', data.error);
+      // Sistema com problemas: data.error
     }
   });
 ```
+
+---
+
+### 9. Listagens AJAX (CRUDs)
+
+Todas exigem usuário autenticado com `password_changed=True` e perfil Admin (exceto as APIs de transações, já documentadas acima). Aceitam `page` e `per_page` (`10`, `20` ou `50`; padrão 20) e retornam `items` + `pagination`.
+
+- `GET /categories/api/` — busca `search` por nome; itens com `id`, `name`, `is_pix`, `mandatory_proof`, `created_at`, `updated_at`, `is_active`
+- `GET /fields/api/` — busca `search` por nome; itens com `id`, `name`, `church_count`, `created_at`, `updated_at`, `is_active`
+- `GET /churches/api/` — filtros `search` (nome/pastor) e `field`; itens com `id`, `name`, `shepherd_name`, `field_name`, `address`, `is_active`
+- `GET /shepherds/api/` — busca `search` por nome; itens com `id`, `name`, `church_count`, `first_start_date`, `last_end_date`, `is_active`, `has_contract`
+- `GET /users/api/` — busca `search` (nome, email ou função); exclui `SYSTEM_HIDDEN_EMAIL`; itens com `id`, `full_name`, `email`, `role`, `role_display`, `fields`, `is_active`, `is_admin`, `is_self`, `can_manage`, `can_toggle_active`
+- `GET /notifications/api/` — busca `search` (título/mensagem); apenas notificações do usuário logado; itens com `id`, `title`, `body`, `date`, `is_read`, `repeat`, `repeat_frequency_display`, `created_by_name`, `created_at`
+- `GET /access-logs/api/` — filtros `search` (usuário), `date_from` e `date_to` (padrão: mês atual); exclui logs de `SYSTEM_HIDDEN_EMAIL`; itens com `id`, `created_at`, `user_name`, `description`, `action`, `action_display`
 
 ---
 
@@ -757,11 +766,11 @@ function loadTransactions(page = 1) {
       // Renderizar transações
       renderTransactions(data.transactions);
       
-      // Atualizar paginação
+      // Atualizar paginação (inclui sort)
       updatePagination(data.pagination);
       
-      // Atualizar totais
-      updateTotals(data.totals);
+      // Atualizar cards por caixa (window.updateCashRegisterCards)
+      updateCashRegisterCards(data.cash_registers);
     });
 }
 ```
@@ -784,9 +793,8 @@ fetch('/api/endpoint/')
   .then(data => {
     // Processar dados
   })
-  .catch(error => {
-    console.error('Erro:', error);
-    // Mostrar mensagem ao usuário
+  .catch(() => {
+    // Mostrar mensagem de erro ao usuário (sem logs de debug no console)
   });
 ```
 
