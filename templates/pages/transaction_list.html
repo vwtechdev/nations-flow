@@ -448,7 +448,7 @@
 
 <!-- Modal de Visualização de Comprovante -->
 <div class="modal fade" id="proofModal" tabindex="-1" aria-labelledby="proofModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-fullscreen">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title text-primary" id="proofModalLabel">
@@ -456,11 +456,11 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <div id="proofContent" style="min-height:350px; display:flex; align-items:center; justify-content:center;">
-                    <div class="text-center text-muted">
-                        <i class="bi bi-file-earmark-check display-4" style="color:#adb5bd"></i>
-                        <p class="mt-2">Carregando anexo...</p>
+            <div class="modal-body proof-modal-body">
+                <div id="proofContent" class="proof-modal-content">
+                    <div class="proof-status">
+                        <i class="bi bi-file-earmark-check"></i>
+                        <p class="mt-2 mb-0">Carregando anexo...</p>
                     </div>
                 </div>
             </div>
@@ -589,5 +589,6 @@ document.body.setAttribute('data-is-admin', '{{ user.is_admin|yesno:"true,false"
 document.body.setAttribute('data-is-supervisor', '{{ user.is_supervisor|yesno:"true,false" }}');
 </script>
 <script src="{% static 'js/filters_form.js' %}"></script>
+<script src="{% static 'js/proof_viewer.js' %}"></script>
 <script src="{% static 'js/transaction_list.js' %}"></script>
 {% endblock %} 
