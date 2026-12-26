@@ -100,6 +100,23 @@ python manage.py cleanup_orphan_files --delete
 - Remove arquivos não referenciados por nenhuma `Transaction`/`Church`/`Shepherd`
 - Sem `--delete`, apenas lista o que seria removido (não apaga nada)
 
+## Testes e Lint
+
+```bash
+# Testes automatizados (settings de dev)
+DJANGO_SETTINGS_MODULE=core.settings_dev python manage.py test app.tests
+
+# Validar configuração e migrações
+DJANGO_SETTINGS_MODULE=core.settings_dev python manage.py check
+DJANGO_SETTINGS_MODULE=core.settings_dev python manage.py makemigrations --check --dry-run
+
+# Lint (flake8 usa o .flake8 da raiz; isort exige line-length explícito)
+python -m flake8 app/ core/
+python -m isort --line-length 100 --check-only app core
+```
+
+Suíte em `app/tests/` (`test_forms.py`, `test_admin.py`, `test_views.py`).
+
 ## Comandos Docker
 
 ### Iniciar/Parar
