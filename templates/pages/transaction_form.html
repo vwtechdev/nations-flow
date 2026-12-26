@@ -66,6 +66,7 @@
                             <div class="proof-dropzone dropzone-disabled" id="proofDropzone">
                                 <input type="file" name="proof" id="id_proof" 
                                        accept=".pdf,.jpg,.jpeg,.png" class="d-none"
+                                       {% if form.instance.proof %}data-current-file="{{ form.instance.proof.name }}" data-current-url="{{ form.instance.proof.url }}"{% endif %}
                                        disabled />
                                 
                                 <div class="dropzone-empty" id="dropzoneEmpty" {% if form.instance.proof %}style="display:none"{% endif %}>
