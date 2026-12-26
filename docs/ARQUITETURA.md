@@ -17,6 +17,8 @@ O Nations Flow segue uma arquitetura **MVC (Model-View-Controller)** adaptada ao
 - **Arquivos Estáticos**: CSS, JavaScript e imagens em `static/`
 - **Framework CSS**: Bootstrap para responsividade
 - **JavaScript**: Vanilla JS para interações AJAX
+- **Visualizador de comprovantes**: `static/js/proof_viewer.js` (`window.ProofViewer`) compartilhado entre o formulário e a lista de transações, com modal em tela cheia, zoom/pan para imagens e PDF em `iframe`
+- **PWA / Service Worker**: `manifest.json` e `sw.js` servidos por views Django (`app/views/pwa.py`, `templates/pwa/sw.js`), com cache versionado e fallback offline
 
 ### 2. Camada de Aplicação (Backend)
 
@@ -30,6 +32,13 @@ O Nations Flow segue uma arquitetura **MVC (Model-View-Controller)** adaptada ao
 - Validação de dados de entrada
 - Widgets customizados
 - Regras de negócio de formulários
+
+#### URLs (`app/urls/`)
+- Roteamento por domínio (`accounts.py`, `dashboard.py`, `transactions.py`, `exports.py`, `cash_registers.py`, `categories.py`, `churches.py`, `fields.py`, `shepherds.py`, `notifications.py`, `api.py`, `health.py`, `pwa.py`)
+- `app/urls/__init__.py` agrega os `urlpatterns` preservando caminhos e nomes de URL; `core/urls.py` inclui `app.urls`
+
+#### Admin (`app/admin/`)
+- Registro do Django Admin por modelo (um módulo por modelo), com autodiscover padrão
 
 ### 3. Camada de Dados
 
@@ -247,6 +256,10 @@ Category (Categoria)
 - `process_repeat_notifications`: Processa notificações recorrentes
 - `cleanup_orphan_files`: Remove arquivos de mídia órfãos (comprovantes e contratos)
 
+### Testes e Lint
+- Suíte automatizada em `app/tests/` (`test_forms.py`, `test_admin.py`, `test_views.py`): `DJANGO_SETTINGS_MODULE=core.settings_dev python manage.py test app.tests`
+- Lint obrigatório: `flake8` (`.flake8` na raiz, `max-line-length = 100`) e `isort --line-length 100`
+
 (O backup diário roda via `cron/run-backup.sh` com `pg_dump` direto, sem comando Django.)
 
 ### Uploads e Arquivos
@@ -258,3 +271,9 @@ Category (Categoria)
 - `Category.is_pix`: transações dessas categorias compõem o saldo PIX; demais, o saldo em caixa
 - `CashRegister`: agrupa categorias (M2M) e expõe cards com totais calculados em tempo real via `_cash_register_totals()` no dashboard e na lista de transações (e resumo em PDF/XLSX); transações de categorias fora de todos os caixas não entram nos cards
 - `Transaction.is_checked`: conferência de caixa em lote só por admin (`POST /transactions/bulk-check/`), com filtro `?checked=` e badge Conferido/Pendente
+
+### Visualizador de Comprovantes
+- Componente compartilhado `static/js/proof_viewer.js` (`window.ProofViewer`) usado em `templates/pages/transaction_form.html` (criar/editar/visualizar) e `templates/pages/transaction_list.html`
+- Modal em tela cheia (`modal-fullscreen`): imagens com zoom de 50% a 400% (botões, `Ctrl/Cmd + roda do mouse`, duplo clique, teclado e arrastar para mover) e PDF em `iframe` ocupando a área
+- Estilos em `static/css/transaction_form.css` (`.proof-modal-body`, `.proof-modal-content`, `.proof-viewer*`)
+- `proof_viewer.js` faz parte do precache do service worker
