@@ -158,8 +158,8 @@ Agrupa categorias para calcular os totais financeiros por caixa. Os valores são
 **Relacionamentos:**
 - Many-to-Many com `Category` (uma categoria pode estar em vários caixas; um caixa tem 1+ categorias)
 
-**Totais calculados** (helper `_cash_register_totals(queryset, date_from=None, date_to=None)` em `app/views/helpers.py`):
-- `total_transactions`, `total_income`, `total_expense`, `balance_pix`, `balance_cash`, `balance_total`
+**Totais calculados** (helper `_cash_register_totals(queryset, date_from=None, date_to=None, include_hidden=False)` em `app/views/helpers.py`):
+- `total_transactions`, `total_income`, `total_expense`, `balance`, `balance_pix`, `balance_cash`, `balance_total`
 - Considera apenas transações cujas categorias pertencem ao caixa
 - Categoria presente em vários caixas é contabilizada em todos
 - Transações de categorias fora de qualquer caixa não entram em nenhum card
@@ -373,6 +373,7 @@ Shepherd
 10. `0010_category_is_pix.py`: Adição do campo `is_pix` (BooleanField) à Category
 11. `0011_transaction_is_checked.py`: Adição do campo `is_checked` (BooleanField) à Transaction
 12. `0012_cashregister.py`: Criação do modelo `CashRegister` (name único + M2M categories)
+13. `0013_cashregister_period.py`: Adição de `start_date`/`end_date` (período de funcionamento) ao `CashRegister`
 
 ### Comandos de Migração
 ```bash
