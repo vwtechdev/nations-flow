@@ -232,7 +232,7 @@
 
 <!-- Modal de Visualização de Comprovante -->
 <div class="modal fade" id="proofModal" tabindex="-1" aria-labelledby="proofModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-fullscreen">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title text-primary" id="proofModalLabel">
@@ -240,43 +240,37 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <div class="row">
+            <div class="modal-body proof-modal-body">
+                <div class="row g-2 mb-2 flex-shrink-0">
                     <div class="col-md-6">
-                        <h6 class="text-muted mb-3">
-                            <i class="bi bi-info-circle"></i> Informações da Transação
-                        </h6>
-                        <div class="card border-info">
-                            <div class="card-body">
-                                <p class="card-text mb-1"><strong>Data:</strong> <span id="proofTransactionDate"></span></p>
-                                <p class="card-text mb-1"><strong>Categoria:</strong> <span id="proofTransactionCategory"></span></p>
-                                <p class="card-text mb-1"><strong>Igreja:</strong> <span id="proofTransactionChurch"></span></p>
-                                <p class="card-text mb-0"><strong>Valor:</strong> <span id="proofTransactionValue"></span></p>
+                        <div class="card border-info mb-0">
+                            <div class="card-body py-2 px-3">
+                                <h6 class="text-muted mb-2">
+                                    <i class="bi bi-info-circle"></i> Informações da Transação
+                                </h6>
+                                <p class="card-text mb-1 small"><strong>Data:</strong> <span id="proofTransactionDate"></span></p>
+                                <p class="card-text mb-1 small"><strong>Categoria:</strong> <span id="proofTransactionCategory"></span></p>
+                                <p class="card-text mb-1 small"><strong>Igreja:</strong> <span id="proofTransactionChurch"></span></p>
+                                <p class="card-text mb-0 small"><strong>Valor:</strong> <span id="proofTransactionValue"></span></p>
                             </div>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <h6 class="text-muted mb-3">
-                            <i class="bi bi-file-earmark"></i> Detalhes do Arquivo
-                        </h6>
-                        <div class="card border-success">
-                            <div class="card-body">
-                                <p class="card-text mb-1"><strong>Nome:</strong> <span id="proofFileName"></span></p>
-                                <p class="card-text mb-1"><strong>Tipo:</strong> <span id="proofFileType"></span></p>
-                                <p class="card-text mb-1"><strong>Tamanho:</strong> <span id="proofFileSize"></span></p>
-                                <p class="card-text mb-0"><strong>Data:</strong> <span id="proofFileDate"></span></p>
+                        <div class="card border-success mb-0">
+                            <div class="card-body py-2 px-3">
+                                <h6 class="text-muted mb-2">
+                                    <i class="bi bi-file-earmark"></i> Detalhes do Arquivo
+                                </h6>
+                                <p class="card-text mb-1 small"><strong>Nome:</strong> <span id="proofFileName"></span></p>
+                                <p class="card-text mb-1 small"><strong>Tipo:</strong> <span id="proofFileType"></span></p>
+                                <p class="card-text mb-1 small"><strong>Tamanho:</strong> <span id="proofFileSize"></span></p>
+                                <p class="card-text mb-0 small"><strong>Data:</strong> <span id="proofFileDate"></span></p>
                             </div>
                         </div>
                     </div>
                 </div>
-                
-                <div class="mt-4">
-                    <h6 class="text-muted mb-3">
-                        <i class="bi bi-eye"></i> Visualização do Comprovante
-                    </h6>
-                    <div id="proofContent" class="text-center">
-                        <!-- Conteúdo do comprovante será carregado aqui -->
-                    </div>
+                <div id="proofContent" class="proof-modal-content">
+                    <!-- Conteúdo do comprovante será carregado aqui -->
                 </div>
             </div>
             <div class="modal-footer">
@@ -294,6 +288,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/proof_viewer.js' %}"></script>
 <script>
     // Função para limpar o campo de comprovante
     function clearProofField() {
@@ -941,76 +936,27 @@
     // Função para carregar e exibir o conteúdo do comprovante
     function loadProofContent(proofUrl) {
         const proofContent = document.getElementById('proofContent');
-        
-        // Mostrar loading
-        proofContent.innerHTML = `
-            <div class="text-center py-4">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Carregando...</span>
-                </div>
-                <p class="mt-2 text-muted">Carregando comprovante...</p>
-            </div>
-        `;
-        
+        if (!proofContent) return;
+
+        ProofViewer.showLoading(proofContent, 'Carregando comprovante...');
+
         // Extrair informações do arquivo da URL
         const fileName = proofUrl.split('/').pop();
         const fileExtension = fileName.split('.').pop().toLowerCase();
-        
+
         // Preencher informações do arquivo
         document.getElementById('proofFileName').textContent = fileName;
         document.getElementById('proofFileType').textContent = fileExtension.toUpperCase();
-        
+
         // Determinar o tipo de arquivo e exibir adequadamente
         if (['jpg', 'jpeg', 'png'].includes(fileExtension)) {
-            // Imagem - exibir diretamente
-            const img = document.createElement('img');
-            img.src = proofUrl;
-            img.className = 'img-fluid';
-            img.style.maxHeight = '500px';
-            img.style.maxWidth = '100%';
-            img.alt = 'Comprovante';
-            
-            img.onload = function() {
-                proofContent.innerHTML = '';
-                proofContent.appendChild(img);
-                
-                // Adicionar informações de tamanho se disponível
-                if (this.naturalWidth && this.naturalHeight) {
-                    const sizeInfo = document.createElement('p');
-                    sizeInfo.className = 'text-muted mt-2';
-                    sizeInfo.innerHTML = `<small>Dimensões: ${this.naturalWidth} × ${this.naturalHeight} pixels</small>`;
-                    proofContent.appendChild(sizeInfo);
-                }
-            };
-            
-            img.onerror = function() {
-                showProofError('Erro ao carregar a imagem');
-            };
-            
+            ProofViewer.showImage(proofContent, proofUrl, { alt: 'Comprovante' });
         } else if (fileExtension === 'pdf') {
-            // PDF - mostrar mensagem e botão para abrir em nova aba
-            proofContent.innerHTML = `
-                <div class="text-center py-4">
-                    <i class="bi bi-file-pdf text-danger" style="font-size: 4rem;"></i>
-                    <p class="mt-2 text-muted">Este é um arquivo PDF</p>
-                    <p class="text-muted mb-3">Para melhor visualização, abra o arquivo em uma nova aba</p>
-                    <a href="${proofUrl}" target="_blank" class="btn btn-primary">
-                        <i class="bi bi-box-arrow-up-right"></i> Abrir PDF em Nova Aba
-                    </a>
-                </div>
-            `;
-            
+            ProofViewer.showPdf(proofContent, proofUrl);
         } else {
-            // Outros tipos de arquivo - mostrar mensagem
-            proofContent.innerHTML = `
-                <div class="text-center py-4">
-                    <i class="bi bi-file-earmark-text text-muted" style="font-size: 4rem;"></i>
-                    <p class="mt-2 text-muted">Visualização não disponível para este tipo de arquivo</p>
-                    <p class="text-muted"><small>Use o botão de download para abrir o arquivo</small></p>
-                </div>
-            `;
+            ProofViewer.showUnsupported(proofContent);
         }
-        
+
         // Tentar obter informações de tamanho do arquivo (se disponível)
         fetch(proofUrl, { method: 'HEAD' })
             .then(response => {
@@ -1019,7 +965,7 @@
                     const sizeInBytes = parseInt(contentLength);
                     const sizeInKB = (sizeInBytes / 1024).toFixed(2);
                     const sizeInMB = (sizeInBytes / (1024 * 1024)).toFixed(2);
-                    
+
                     let sizeText;
                     if (sizeInBytes < 1024) {
                         sizeText = `${sizeInBytes} bytes`;
@@ -1028,29 +974,23 @@
                     } else {
                         sizeText = `${sizeInMB} MB`;
                     }
-                    
+
                     document.getElementById('proofFileSize').textContent = sizeText;
                 }
             })
             .catch(() => {
                 document.getElementById('proofFileSize').textContent = 'N/A';
             });
-        
+
         // Adicionar data atual (já que não temos a data real do arquivo)
         const currentDate = new Date().toLocaleDateString('pt-BR');
         document.getElementById('proofFileDate').textContent = currentDate;
     }
-    
+
     // Função para mostrar erro ao carregar comprovante
     function showProofError(message) {
         const proofContent = document.getElementById('proofContent');
-        proofContent.innerHTML = `
-            <div class="text-center py-4">
-                <i class="bi bi-exclamation-triangle text-danger" style="font-size: 4rem;"></i>
-                <p class="mt-2 text-danger">${message}</p>
-                <p class="text-muted"><small>Verifique se o arquivo ainda existe ou tente novamente</small></p>
-            </div>
-        `;
+        if (proofContent) ProofViewer.showError(proofContent, message);
     }
     
     // Drag & Drop + Preview
